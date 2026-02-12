@@ -1,0 +1,13 @@
+# Backend Ignore Files
+node_modules/
+.env
+.DS_Store
+*.log
+logs/
+dist/
+build/
+.vscode/
+.idea/
+*.swp
+*.swo
+coverage/

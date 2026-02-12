@@ -1,0 +1,10 @@
+# Frontend Ignore Files
+node_modules/
+build/
+.env
+.DS_Store
+*.log
+.vscode/
+.idea/
+coverage/
+dist/
