@@ -1,333 +1,298 @@
 # 🎯 AI Interview Preparation Platform
 
-![Status](https://img.shields.io/badge/Status-Ready%20for%20Development-brightgreen)
-![Version](https://img.shields.io/badge/Version-1.0.0-blue)
+![Status](https://img.shields.io/badge/Status-Built-brightgreen)
+![Version](https://img.shields.io/badge/Version-2.0.0-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
+![Node](https://img.shields.io/badge/Node.js-18+-339933)
+![React](https://img.shields.io/badge/React-18-61DAFB)
+![MongoDB](https://img.shields.io/badge/MongoDB-6+-47A248)
 
-A comprehensive **web-based AI-powered interview preparation platform** that simulates real interview scenarios, provides intelligent feedback, and helps candidates build confidence through practice.
+---
 
-## 🌟 Features
+## 📖 What Is This?
 
-### ✅ Implemented
-- **AI-Powered Questions** - Generate role-specific interview questions
-- **Smart Evaluation** - Automated answer assessment using AI
-- **User Authentication** - Secure JWT-based login system
-- **Performance Analytics** - Track scores and improvement
-- **Interview Simulation** - Practice realistic interview scenarios
-- **Responsive Design** - Works on desktop, tablet, and mobile
-- **Dashboard** - View statistics and track progress
-- **Profile Management** - Update preferences and goals
+The **AI Interview Preparation Platform** is a full-stack web application that simulates realistic job interviews using artificial intelligence. It goes far beyond simple Q&A — it monitors the candidate through their webcam, listens to their speech, analyzes their emotions in real time, and dynamically adjusts the difficulty of questions based on how they're performing. After completion, the platform generates detailed feedback reports with actionable improvement suggestions.
 
-### 🚀 Coming Soon
-- Voice/Video interview capability
-- Resume-based question generation
-- AI mentor chatbot
-- Company-specific preparation
-- Performance predictions
+The platform is designed for three types of users:
+- **Candidates** who want to practice and improve their interview skills
+- **Recruiters** who want to evaluate and shortlist candidates based on AI-assessed performance
+- **Administrators** who manage the platform, users, and question banks
+
+---
+
+## 🧠 The Problem It Solves
+
+Traditional interview preparation has significant limitations:
+
+| Problem | How This Platform Solves It |
+|---------|---------------------------|
+| **No realistic simulation** — Reading questions from a list doesn't replicate interview pressure | Webcam monitoring + countdown timers + multi-round sessions create real pressure |
+| **No feedback on delivery** — Candidates don't know how they *appear* during answers | Emotion analysis tracks confidence, stress, engagement, and eye contact in real time |
+| **Generic question banks** — One-size-fits-all questions don't match specific roles | AI generates role-specific questions across 9 categories tailored to the target job |
+| **No speech assessment** — Written practice ignores verbal communication skills | Speech recognition captures responses and analyzes filler words, pace, and clarity |
+| **Static difficulty** — Questions don't adapt to the candidate's ability level | Adaptive difficulty engine adjusts question complexity based on scores, emotions, and time |
+| **Delayed feedback** — Candidates wait days/weeks for interview results | Instant AI-powered evaluation with multi-dimensional scoring after each answer |
+| **No progress tracking** — Hard to measure improvement over time | Analytics dashboard with performance charts, skill radar, and peer comparison |
+| **No coding assessment** — Technical roles need code evaluation | Built-in coding assessment with language support, test cases, and complexity analysis |
+
+---
+
+## 🌟 The 15 Platform Modules
+
+The platform is organized into 15 tightly integrated modules that work together during a live interview session:
+
+### Module 1: Authentication & Authorization
+Handles user registration, login, and role-based access control. Users are assigned one of four roles — **user**, **admin**, **recruiter**, or **mentor** — each with different permissions. JWT tokens manage sessions, and bcryptjs handles password hashing. The system also tracks login streaks for gamification.
+
+### Module 2: AI Interview Conductor
+The brain of the platform. This central orchestrator coordinates all other AI agents during a live interview. It determines when to generate the next question, when to evaluate an answer, when to adjust difficulty, and when to capture emotion snapshots. It ensures all modules work in harmony rather than independently.
+
+### Module 3: Question Generation Engine
+Uses OpenAI's GPT-3.5-turbo to generate interview questions dynamically based on the candidate's target job role, selected categories, and current difficulty level. Supports 9 question categories:
+- Technical, Behavioral, Situational, Problem-Solving, Communication
+- Leadership, Domain-Specific, System Design, Coding
+
+Each question includes metadata like expected answer length, time limit, and follow-up potential.
+
+### Module 4: Webcam Monitoring
+Accesses the user's camera via the browser's `getUserMedia` API. During an interview, it captures video frames at configurable intervals and sends them for analysis. The webcam feed is displayed in a sidebar with an overlay showing the detected emotion, eye contact status, and confidence/stress meters.
+
+### Module 5: Speech Recognition
+Wraps the browser's native Web Speech API to provide continuous speech-to-text transcription. Candidates can toggle between typing their answers and speaking them. The module detects filler words (um, uh, like), measures speaking pace, and captures both interim and final transcripts.
+
+### Module 6: Answer Evaluation
+The most sophisticated module. When a candidate submits an answer, the AI evaluates it across multiple dimensions:
+- **Accuracy** — How correct and relevant is the answer?
+- **Depth** — Does it show deep understanding or surface-level knowledge?
+- **Communication** — Is it well-structured and clearly articulated?
+- **Confidence** — Does the delivery indicate confidence or uncertainty?
+
+Each dimension receives a score (0-100), and the system generates specific strengths, weaknesses, and a suggested better answer.
+
+### Module 7: Emotion Analysis
+Analyzes webcam frames to detect the candidate's emotional state. Recognizes 7 emotions: **happy**, **stressed**, **confused**, **confident**, **nervous**, **neutral**, and **surprised**. Tracks how emotions change throughout the interview and correlates them with answer quality. The emotion history is stored and summarized in the final report.
+
+### Module 8: Adaptive Difficulty
+A dynamic engine that adjusts question difficulty in real time. It considers:
+- Recent answer scores (accuracy trending up or down?)
+- Emotional state (is the candidate too stressed? too comfortable?)
+- Response time patterns (answering too quickly or running out of time?)
+- Overall session progress
+
+If a candidate is doing well, the engine increases difficulty. If they're struggling, it eases back to maintain engagement without overwhelming them.
+
+### Module 9: Coding Assessment
+For technical roles, the platform supports coding questions with:
+- Starter code templates in multiple languages
+- Test case validation
+- Time and space complexity analysis
+- Code quality scoring
+
+The AI evaluates not just correctness but also code structure, naming conventions, and efficiency.
+
+### Module 10: Session Management
+Manages the entire interview lifecycle. A session can be:
+- **Active** — Currently in progress
+- **Paused** — Temporarily stopped (can resume)
+- **Completed** — Finished and scored
+- **Abandoned** — Left without completing
+
+Sessions support multiple rounds (5-25 questions per session), auto-save progress, and store all answers, emotions, and speech data for later review.
+
+### Module 11: Analytics Dashboard
+Provides visual insights into a candidate's performance over time:
+- **Line charts** showing score trends across the last 10 sessions
+- **Radar charts** breaking down skills across 6 dimensions
+- **Weak area detection** highlighting skills that need improvement
+- **Peer comparison** showing how the candidate ranks against others
+- **Stats cards** with total sessions, average score, current streak, and practice hours
+
+### Module 12: Feedback Generator
+After each interview, the AI generates a comprehensive feedback report:
+- **Verdict** — Strong Hire, Hire, Maybe, No Hire
+- **Dimension scores** — Technical, Communication, Problem-Solving, Leadership, Cultural Fit, Adaptability
+- **Strengths** — What the candidate did well
+- **Areas for improvement** — Specific skills to work on
+- **Better answer suggestions** — AI-generated ideal answers for comparison
+- **Action plan** — Short-term, medium-term, and long-term improvement steps with recommended resources
+
+### Module 13: Recruiter Panel
+Recruiters can browse candidate profiles, view their interview analytics, and shortlist promising candidates. The panel includes search/filter capabilities and displays candidates' skill sets, average scores, and session counts. This module is role-restricted to recruiters and admins only.
+
+### Module 14: Behavioral Simulation
+Specializes in behavioral interview questions using the STAR method (Situation, Task, Action, Result). The AI generates scenario-based questions, asks intelligent follow-up questions based on the candidate's response, and evaluates whether the answer demonstrates the required competencies.
+
+### Module 15: Admin Control Panel
+A 3-tab admin interface for platform management:
+- **Overview** — Total users, sessions, questions, and active interviews
+- **User Management** — View all users, change roles via dropdown, delete accounts
+- **Question Banks** — Create and manage curated question collections
+
+---
 
 ## 📚 Tech Stack
 
 ### Backend
-```
-✓ Node.js + Express.js    (Web Framework)
-✓ MongoDB + Mongoose      (Database)
-✓ JWT Authentication      (Security)
-✓ OpenAI API             (AI Features)
-✓ Bcryptjs              (Password Hashing)
-```
+| Technology | Purpose |
+|-----------|---------|
+| **Node.js + Express.js** | REST API server handling 25+ endpoints across 9 route modules |
+| **MongoDB + Mongoose** | NoSQL database with 7 collection schemas and relationship modeling |
+| **OpenAI API (GPT-3.5-turbo)** | Powers 6 AI agents for question generation, evaluation, emotion analysis, speech analysis, feedback, and interview conduct |
+| **JWT + bcryptjs** | Stateless authentication with token-based sessions and secure password hashing |
+| **Multer + pdf-parse** | File upload handling for resumes (PDF/DOCX/TXT, ≤5MB) and profile images (≤2MB) |
 
 ### Frontend
-```
-✓ React.js               (UI Library)
-✓ Redux                  (State Management)
-✓ React Router          (Navigation)
-✓ Tailwind CSS          (Styling)
-✓ Axios                 (HTTP Client)
-✓ React Icons           (Icons Library)
-```
-
-## 📂 Project Structure
-
-```
-AI-Interview-Platform/
-│
-├── 📁 backend/                  # Node.js + Express Server
-│   ├── config/                  # Database configuration
-│   ├── controllers/             # API logic
-│   ├── models/                  # MongoDB schemas
-│   ├── routes/                  # API endpoints
-│   ├── middleware/              # Custom middleware
-│   ├── services/                # External services
-│   ├── package.json
-│   ├── .env.example
-│   └── server.js
-│
-├── 📁 frontend/                 # React Application
-│   ├── public/
-│   ├── src/
-│   │   ├── components/          # Reusable components
-│   │   ├── pages/               # Page components
-│   │   ├── redux/               # State management
-│   │   ├── services/            # API calls
-│   │   ├── utils/               # Helper functions
-│   │   ├── App.js
-│   │   └── index.js
-│   ├── package.json
-│   ├── .env.example
-│   └── tailwind.config.js
-│
-├── 📁 docs/                     # Documentation
-│   ├── BACKEND_SETUP.md         # Backend guide
-│   ├── FRONTEND_SETUP.md        # Frontend guide
-│   ├── API_DOCS.md              # API reference
-│   ├── DATABASE_SCHEMA.md       # DB documentation
-│   ├── DEPLOYMENT.md            # Deployment guide
-│   └── IMPLEMENTATION_ROADMAP.md # Development timeline
-│
-├── 📄 README.md                 # This file
-├── 📄 QUICKSTART.md             # 5-minute setup guide
-├── 📄 PROJECT_SUMMARY.md        # Complete overview
-└── 📄 CONTRIBUTING.md           # Contributing guidelines
-```
-
-## 🚀 Quick Start (5 Minutes)
-
-### Prerequisites
-- Node.js v14+ and npm
-- MongoDB (local or [Atlas](https://www.mongodb.com/cloud/atlas))
-- [OpenAI API Key](https://platform.openai.com/api-keys)
-
-### Installation
-
-**Clone & Setup Backend:**
-```bash
-cd backend
-npm install
-cp .env.example .env
-# Edit .env with your MongoDB URI and OpenAI key
-npm run dev
-```
-
-**In new terminal, Setup Frontend:**
-```bash
-cd frontend
-npm install
-cp .env.example .env
-npm start
-```
-
-**Access the Application:**
-- Frontend: `http://localhost:3000`
-- Backend API: `http://localhost:5000/api`
-
-## 🎯 Usage
-
-### 1. Register/Login
-Sign up with email and password, choose target job role.
-
-### 2. Start Interview
-Configure interview settings:
-- Select job role and category
-- Choose difficulty level
-- Choose number of questions
-
-### 3. Answer Questions
-- Read each question carefully
-- Provide your answer
-- Navigate between questions
-- Submit your interview
-
-### 4. View Results
-- See AI-powered evaluation
-- Get detailed feedback
-- Check performance metrics
-- Track improvement over time
-
-## 📖 Documentation
-
-| Document | Purpose |
-|----------|---------|
-| [QUICKSTART.md](./QUICKSTART.md) | 5-minute quick start |
-| [BACKEND_SETUP.md](./docs/BACKEND_SETUP.md) | Backend setup guide |
-| [FRONTEND_SETUP.md](./docs/FRONTEND_SETUP.md) | Frontend setup guide |
-| [API_DOCS.md](./docs/API_DOCS.md) | Complete API reference |
-| [DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) | Database structure |
-| [DEPLOYMENT.md](./docs/DEPLOYMENT.md) | Deployment instructions |
-| [PROJECT_SUMMARY.md](./PROJECT_SUMMARY.md) | Complete project overview |
-
-## 🔌 API Endpoints
-
-### Authentication
-```
-POST   /api/auth/register       Create account
-POST   /api/auth/login          Login
-GET    /api/auth/me             Get current user
-POST   /api/auth/logout         Logout
-```
-
-### Questions
-```
-GET    /api/questions           Get all questions
-GET    /api/questions/:id       Get single question
-POST   /api/questions           Create question
-POST   /api/questions/generate  Generate with AI
-```
-
-### Responses
-```
-POST   /api/responses/submit         Submit answer
-POST   /api/responses/evaluate/:id   Evaluate answer
-GET    /api/responses/user           Get user responses
-```
-
-### Users
-```
-GET    /api/users/profile      Get profile
-PUT    /api/users/profile      Update profile
-GET    /api/users/stats        Get statistics
-```
-
-[Complete API Documentation →](./docs/API_DOCS.md)
-
-## 🧪 Testing
-
-### Manual Testing
-1. Register a new account
-2. Start a practice interview
-3. Answer the generated questions
-4. Submit and view results
-5. Check your dashboard
-
-### API Testing with Postman
-1. Import endpoints from API_DOCS.md
-2. Use generated tokens for protected routes
-3. Test with sample data
-
-## 🔐 Security
-
-- ✅ Password hashing with bcryptjs
-- ✅ JWT token authentication
-- ✅ Protected API routes
-- ✅ CORS configuration
-- ✅ Environment variables for secrets
-- ✅ Input validation
-- ⏳ Rate limiting (to be added)
-- ⏳ SSL/TLS for production
-
-## 📊 Database Schema
-
-The application uses 4 main collections:
-
-1. **Users** - Accounts and profiles
-2. **Questions** - Interview questions
-3. **Responses** - User answers and evaluations
-4. **Sessions** - Interview session data
-
-[Detailed Schema →](./docs/DATABASE_SCHEMA.md)
-
-## 🚀 Deployment Options
-
-Deploy to your favorite platform:
-- **Heroku** - Free tier available
-- **Vercel** - Best for frontend
-- **Azure** - Enterprise ready
-- **AWS** - Scalable
-- **Docker** - Containerized
-
-[Deployment Guide →](./docs/DEPLOYMENT.md)
-
-## 📈 Development Phases
-
-| Phase | Status | Duration |
-|-------|--------|----------|
-| Phase 1: Setup | ✅ Complete | 1 day |
-| Phase 2: Core Features | ⏳ In Progress | 2-3 weeks |
-| Phase 3: AI Integration | ⏳ Pending | 1 week |
-| Phase 4: Testing | ⏳ Pending | 1 week |
-| Phase 5: Deployment | ⏳ Pending | 1-2 days |
-
-[Implementation Roadmap →](./docs/IMPLEMENTATION_ROADMAP.md)
-
-## 🐛 Troubleshooting
-
-### Backend Issues
-| Issue | Solution |
-|-------|----------|
-| Port 5000 in use | `lsof -i :5000` and kill process |
-| MongoDB connection | Check .env and ensure MongoDB running |
-| CORS error | Verify FRONTEND_URL in .env |
-
-### Frontend Issues
-| Issue | Solution |
-|-------|----------|
-| Blank page | Clear cache and restart server |
-| API not working | Check backend is running and API URL in .env |
-| Styling issues | Clear node_modules and reinstall |
-
-[More troubleshooting →](./docs/FRONTEND_SETUP.md#troubleshooting)
-
-## 🤝 Contributing
-
-Contributions are welcome! Please:
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Submit a pull request
-
-[Contributing Guidelines →](./CONTRIBUTING.md)
-
-## 📞 Support
-
-- 📖 Read the documentation
-- 💬 Check GitHub issues
-- 📧 Email for support
-
-## 📜 License
-
-MIT License - Feel free to use and modify
-
-## 🎓 What You'll Learn
-
-- Full-stack web development
-- Node.js and Express
-- React and Redux
-- MongoDB and Mongoose
-- JWT authentication
-- REST API design
-- Responsive web design
-- Git version control
-
-## 🌟 Key Statistics
-
-- **20+** API endpoints
-- **8+** React components
-- **4** MongoDB collections
-- **100+** lines of documentation
-- **46+** project files
-- **2** microservices (backend + frontend)
-
-## 🔄 Next Steps
-
-1. **Clone/Download** the project
-2. **Follow** [QUICKSTART.md](./QUICKSTART.md)
-3. **Install** dependencies
-4. **Configure** environment variables
-5. **Start** both servers
-6. **Register** and practice!
-
-## 📅 Last Updated
-
-**Date:** February 11, 2024  
-**Version:** 1.0.0  
-**Status:** ✅ Ready for Development
+| Technology | Purpose |
+|-----------|---------|
+| **React 18** | Component-based UI framework with hooks and functional components |
+| **Redux Toolkit** | Centralized state management with 5 slices and async thunks for API communication |
+| **React Router v6** | Client-side routing with 12 routes (3 public, 7 protected, 2 role-based) |
+| **Tailwind CSS** | Utility-first CSS framework with custom animations, glass morphism, and responsive design |
+| **Chart.js + react-chartjs-2** | Data visualization with Line charts (performance trends) and Radar charts (skill breakdown) |
+| **Web Speech API** | Native browser speech-to-text for hands-free answer input during interviews |
+| **getUserMedia API** | Browser webcam access for real-time video capture and frame analysis |
+| **Axios** | HTTP client with a centralized instance, JWT token injection, and automatic 401 redirect |
 
 ---
 
-## 🎉 Getting Started?
+## 🏗️ Architecture Overview
 
-Start with the [QUICKSTART.md](./QUICKSTART.md) guide for a 5-minute setup!
+### AI Agent System
+The backend uses a multi-agent architecture where specialized AI agents are coordinated by a central orchestrator:
 
-**Questions?** Check the [docs](./docs/) folder or [PROJECT_SUMMARY.md](./PROJECT_SUMMARY.md)
+```
+                    ┌─────────────────────┐
+                    │   AI Orchestrator    │
+                    │  (Central Conductor) │
+                    └────────┬────────────┘
+                             │
+        ┌────────────────────┼────────────────────┐
+        │            │       │       │             │
+   ┌────▼───┐  ┌────▼───┐ ┌─▼──┐ ┌──▼───┐  ┌─────▼────┐
+   │Question│  │Answer  │ │Emo-│ │Speech│  │Feedback  │
+   │  Gen   │  │ Eval   │ │tion│ │Analy-│  │Generator │
+   │ Agent  │  │ Agent  │ │ AI │ │ sis  │  │  Agent   │
+   └────────┘  └────────┘ └────┘ └──────┘  └──────────┘
+                    │
+              ┌─────▼──────┐
+              │  Adaptive   │
+              │ Difficulty  │
+              │   Engine    │
+              └─────────────┘
+```
 
-**Happy interviewing! 🚀**
+Each agent receives a structured prompt, communicates with the OpenAI API through a shared `getAICompletion()` utility, and returns parsed JSON results back to the orchestrator. This design allows agents to be developed, tested, and improved independently.
+
+### Interview Session Lifecycle
+```
+Setup → Start Session → Question Loop → Complete → Results
+                           │
+                    ┌──────┼──────┐
+                    │      │      │
+                  Webcam  Speech  Timer
+                  Monitor  Rec   Countdown
+                    │      │
+                 Emotion  Transcript
+                 Analysis  Capture
+                    │      │
+                    └──┬───┘
+                       │
+                  AI Evaluation
+                  (per answer)
+                       │
+                  Adaptive Difficulty
+                  (next question)
+```
+
+### Frontend State Architecture
+```
+Redux Store
+├── authSlice        → User auth, profile, resume upload
+├── interviewSlice   → Session, questions, answers, emotions, speech
+├── questionSlice    → Question fetching & AI generation
+├── analyticsSlice   → Dashboard, suggestions, peer comparison
+└── webcamSlice      → Stream, emotion, confidence, stress, engagement
+```
+
+---
+
+## 🎯 Usage Flow
+
+### For Candidates
+1. **Register** — Create account, select target role and experience level
+2. **Setup Interview** — Choose from 12 job roles, 5 simulation modes, difficulty level, question categories, and number of rounds (5-25)
+3. **Live Interview** — Answer AI-generated questions with webcam monitoring and speech recognition active; see real-time emotion feedback
+4. **Get Results** — View multi-dimensional scores, per-answer AI evaluation, emotion analysis summary, and better answer suggestions
+5. **Track Progress** — Dashboard with performance charts, skill radar, weak area detection, and peer comparison
+6. **Improve** — Follow AI-generated improvement tips organized by priority, review session history
+
+### For Recruiters
+1. **Browse Candidates** — Search and filter by name, skills, or target role
+2. **View Analytics** — See detailed performance data and interview history
+3. **Shortlist** — Add top candidates to consideration list
+
+### For Admins
+1. **Monitor Platform** — View total users, sessions, questions, and activity stats
+2. **Manage Users** — Change roles, review accounts, remove users
+3. **Question Banks** — Create and manage curated question collections
+
+---
+
+## 📊 Database Schema
+
+7 MongoDB collections store all platform data:
+
+| Collection | Purpose | Key Fields |
+|-----------|---------|------------|
+| **Users** | Accounts & profiles | name, email, role, skills, gamification (level, XP, badges, streak) |
+| **Questions** | Interview questions | text, category, difficulty, jobRole, codingMeta |
+| **Sessions** | Interview sessions | userId, config, rounds, status, overallScore, emotionSummary |
+| **Responses** | Answers & evaluations | sessionId, questionId, answer, scores (accuracy, depth, communication) |
+| **EmotionLogs** | Emotion tracking | sessionId, emotion, confidence, stress, engagement, timestamp |
+| **FeedbackReports** | AI feedback | sessionId, verdict, dimensionScores, improvements, careerSuggestions |
+| **QuestionBanks** | Curated banks | name, questions, category, difficulty, isPublic |
+
+---
+
+## 📈 Key Statistics
+
+| Metric | Count |
+|--------|-------|
+| Platform modules | 15 |
+| Backend files | ~40 |
+| Frontend files | ~49 |
+| API endpoints | 25+ |
+| React components | 17 |
+| React pages | 13 |
+| Redux slices | 5 |
+| AI agents | 6 + orchestrator |
+| MongoDB models | 7 |
+| Custom hooks | 3 |
+
+---
+
+## 📚 Documentation
+
+| Document | Description |
+|----------|-------------|
+| **[README.md](./README.md)** | Project overview, theory, and module descriptions (this file) |
+| **[ARCHITECTURE.md](./ARCHITECTURE.md)** | Project structure, technical architecture, and code organization |
+| **[SETUP_AND_API.md](./SETUP_AND_API.md)** | Installation guide, environment setup, API reference, deployment |
+| [CONTRIBUTING.md](./CONTRIBUTING.md) | Contributing guidelines |
+| [docs/API_DOCS.md](./docs/API_DOCS.md) | Detailed API documentation |
+| [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) | Database structure details |
+| [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) | Deployment instructions |
+
+---
+
+## 📜 License
+
+MIT License — feel free to use and modify.
+
+---
+
+## 📅 Last Updated
+
+**Date:** February 19, 2026  
+**Version:** 2.0.0  
+**Status:** Built — All 15 modules implemented

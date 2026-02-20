@@ -1,57 +1,34 @@
 import axios from 'axios';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
-
-// Create axios instance
-const apiClient = axios.create({
-  baseURL: API_URL,
+const api = axios.create({
+  baseURL: process.env.REACT_APP_API_URL || 'http://localhost:5000/api',
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Add token to requests
-apiClient.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+// Attach JWT token to every request
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Handle response errors globally
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('token');
+      // Only redirect if not already on login/register
+      if (!['/login', '/register', '/'].includes(window.location.pathname)) {
+        window.location.href = '/login';
+      }
     }
-    return config;
-  },
-  (error) => Promise.reject(error)
+    return Promise.reject(error);
+  }
 );
 
-// Auth APIs
-export const authAPI = {
-  register: (data) => apiClient.post('/auth/register', data),
-  login: (data) => apiClient.post('/auth/login', data),
-  getCurrentUser: () => apiClient.get('/auth/me'),
-  logout: () => apiClient.post('/auth/logout'),
-};
-
-// Question APIs
-export const questionAPI = {
-  getQuestions: (filters = {}) => apiClient.get('/questions', { params: filters }),
-  getQuestion: (id) => apiClient.get(`/questions/${id}`),
-  generateQuestion: (data) => apiClient.post('/questions/generate', data),
-  createQuestion: (data) => apiClient.post('/questions', data),
-  deleteQuestion: (id) => apiClient.delete(`/questions/${id}`),
-};
-
-// Response APIs
-export const responseAPI = {
-  submitAnswer: (data) => apiClient.post('/responses/submit', data),
-  evaluateAnswer: (responseId) => apiClient.post(`/responses/evaluate/${responseId}`),
-  getUserResponses: (params = {}) => apiClient.get('/responses/user', { params }),
-  getResponse: (id) => apiClient.get(`/responses/${id}`),
-};
-
-// User APIs
-export const userAPI = {
-  getUserProfile: () => apiClient.get('/users/profile'),
-  updateUserProfile: (data) => apiClient.put('/users/profile', data),
-  getUserStats: () => apiClient.get('/users/stats'),
-};
-
-export default apiClient;
+export default api;

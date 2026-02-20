@@ -1,10 +1,25 @@
 import { configureStore } from '@reduxjs/toolkit';
 import authReducer from './authSlice';
+import interviewReducer from './interviewSlice';
+import questionReducer from './questionSlice';
+import analyticsReducer from './analyticsSlice';
+import webcamReducer from './webcamSlice';
 
-export const store = configureStore({
+const store = configureStore({
   reducer: {
     auth: authReducer,
+    interview: interviewReducer,
+    questions: questionReducer,
+    analytics: analyticsReducer,
+    webcam: webcamReducer,
   },
+  middleware: (getDefaultMiddleware) =>
+    getDefaultMiddleware({
+      serializableCheck: {
+        ignoredActions: ['webcam/setStream'],
+        ignoredPaths: ['webcam.stream'],
+      },
+    }),
 });
 
 export default store;

@@ -1,122 +1,98 @@
-import React, { useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
+import React, { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
-import toast from 'react-hot-toast';
-import { questionAPI, userAPI } from '../services/api';
-import { FaPlay, FaChartBar, FaTrophy, FaBook } from 'react-icons/fa';
+import { fetchDashboard } from '../redux/analyticsSlice';
+import { getSessionHistory } from '../redux/interviewSlice';
+import StatsCards from '../components/dashboard/StatsCards';
+import PerformanceChart from '../components/dashboard/PerformanceChart';
+import SkillBreakdown from '../components/dashboard/SkillBreakdown';
+import WeakAreaDetector from '../components/dashboard/WeakAreaDetector';
+import Loading from '../components/common/Loading';
+import { FiArrowRight, FiAward } from 'react-icons/fi';
 
 const DashboardPage = () => {
+  const dispatch = useDispatch();
   const { user } = useSelector((state) => state.auth);
-  const [stats, setStats] = useState(null);
-  const [recentResponses, setRecentResponses] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { dashboard, loading } = useSelector((state) => state.analytics);
+  const { sessions } = useSelector((state) => state.interview);
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [statsRes] = await Promise.all([userAPI.getUserStats()]);
+    dispatch(fetchDashboard());
+    dispatch(getSessionHistory({ limit: 10 }));
+  }, [dispatch]);
 
-        setStats(statsRes.data.data.stats);
-        setLoading(false);
-      } catch (error) {
-        toast.error('Failed to load dashboard data');
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="container mx-auto px-4 py-16 text-center">
-        <p>Loading dashboard...</p>
-      </div>
-    );
-  }
+  if (loading && !dashboard) return <Loading text="Loading dashboard..." />;
 
   return (
-    <div className="container mx-auto px-4 py-12">
-      {/* Welcome Section */}
-      <div className="mb-12">
-        <h1 className="text-4xl font-bold mb-2">Welcome, {user?.name}! 👋</h1>
-        <p className="text-gray-600">
-          Target Role: <span className="font-semibold text-blue-600">{user?.targetRole}</span>
-        </p>
-      </div>
-
-      {/* Quick Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm">Total Interviews</p>
-              <p className="text-3xl font-bold text-blue-600">{stats?.totalInterviews || 0}</p>
-            </div>
-            <FaPlay className="text-4xl text-blue-600 opacity-20" />
+    <div className="min-h-screen bg-gray-950 py-8 px-4">
+      <div className="max-w-7xl mx-auto space-y-8">
+        {/* Welcome */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-white">
+              Welcome back, {user?.name?.split(' ')[0] || 'User'}!
+            </h1>
+            <p className="text-gray-500 text-sm mt-1">
+              {user?.level && (
+                <span className="inline-flex items-center gap-1 bg-purple-600/20 text-purple-400 px-2 py-0.5 rounded-full text-xs mr-2">
+                  <FiAward className="w-3 h-3" /> Level {user.level} · {user.xp || 0} XP
+                </span>
+              )}
+              Track your interview preparation progress
+            </p>
           </div>
+          <Link
+            to="/interview/setup"
+            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors"
+          >
+            Start Interview <FiArrowRight className="w-4 h-4" />
+          </Link>
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm">Average Score</p>
-              <p className="text-3xl font-bold text-green-600">{user?.averageScore || 0}%</p>
-            </div>
-            <FaTrophy className="text-4xl text-green-600 opacity-20" />
-          </div>
+        {/* Stats Cards */}
+        <StatsCards stats={dashboard?.stats} />
+
+        {/* Charts Row */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <PerformanceChart sessions={sessions} />
+          <SkillBreakdown skills={dashboard?.skillScores || user?.skillScores} />
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm">Evaluated Responses</p>
-              <p className="text-3xl font-bold text-purple-600">{stats?.evaluatedResponses || 0}</p>
+        {/* Weak Areas */}
+        <WeakAreaDetector weakAreas={dashboard?.weakAreas} />
+
+        {/* Recent Sessions */}
+        {sessions.length > 0 && (
+          <div className="bg-gray-800 rounded-xl overflow-hidden">
+            <div className="flex items-center justify-between p-4 border-b border-gray-700">
+              <h3 className="text-white font-semibold">Recent Sessions</h3>
+              <Link to="/history" className="text-sm text-blue-400 hover:text-blue-300">
+                View All
+              </Link>
             </div>
-            <FaChartBar className="text-4xl text-purple-600 opacity-20" />
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm">Total Responses</p>
-              <p className="text-3xl font-bold text-orange-600">{stats?.totalResponses || 0}</p>
+            <div className="divide-y divide-gray-700">
+              {sessions.slice(0, 5).map((session) => (
+                <Link
+                  key={session._id}
+                  to={`/results/${session._id}`}
+                  className="flex items-center justify-between p-4 hover:bg-gray-750 transition-colors"
+                >
+                  <div>
+                    <p className="text-sm text-white font-medium">{session.jobRole || 'General'}</p>
+                    <p className="text-xs text-gray-500">
+                      {new Date(session.createdAt).toLocaleDateString()} · {session.simulationMode || 'Normal'}
+                    </p>
+                  </div>
+                  <span className={`text-sm font-bold ${
+                    (session.overallScore || 0) >= 70 ? 'text-green-400' : 'text-yellow-400'
+                  }`}>
+                    {session.overallScore || 0}%
+                  </span>
+                </Link>
+              ))}
             </div>
-            <FaBook className="text-4xl text-orange-600 opacity-20" />
           </div>
-        </div>
-      </div>
-
-      {/* Call to Action */}
-      <div className="bg-gradient-to-r from-blue-600 to-blue-800 text-white rounded-lg p-12 text-center">
-        <h2 className="text-3xl font-bold mb-4">Ready to Practice?</h2>
-        <p className="text-lg mb-8">Start a new interview session and get AI-powered feedback to improve your skills</p>
-        <Link
-          to="/interview"
-          className="inline-block bg-white text-blue-600 px-8 py-3 rounded-lg font-bold hover:bg-gray-100"
-        >
-          Start Interview
-        </Link>
-      </div>
-
-      {/* Quick Links */}
-      <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Link
-          to="/interview"
-          className="block bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition"
-        >
-          <h3 className="text-xl font-bold mb-2">🎯 Start New Interview</h3>
-          <p className="text-gray-600">Begin a new practice session with AI-generated questions</p>
-        </Link>
-
-        <Link
-          to="/profile"
-          className="block bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition"
-        >
-          <h3 className="text-xl font-bold mb-2">👤 View Profile</h3>
-          <p className="text-gray-600">Check your profile and view your interview history</p>
-        </Link>
+        )}
       </div>
     </div>
   );

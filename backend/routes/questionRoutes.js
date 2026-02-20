@@ -1,15 +1,17 @@
 const express = require('express');
 const router = express.Router();
 const questionController = require('../controllers/questionController');
-const authMiddleware = require('../middleware/authMiddleware');
+const { authenticate } = require('../middleware/authMiddleware');
+const { adminOnly } = require('../middleware/roleMiddleware');
 
-// Public routes
-router.get('/', questionController.getQuestions);
-router.get('/:id', questionController.getQuestion);
-
-// Protected routes
-router.post('/generate', authMiddleware, questionController.generateQuestion);
-router.post('/', authMiddleware, questionController.createQuestion);
-router.delete('/:id', authMiddleware, questionController.deleteQuestion);
+router.get('/', authenticate, questionController.getQuestions);
+router.get('/banks', authenticate, questionController.getQuestionBanks);
+router.get('/:id', authenticate, questionController.getQuestion);
+router.post('/generate', authenticate, questionController.generateQuestion);
+router.post('/generate-resume', authenticate, questionController.generateResumeQuestions);
+router.post('/', authenticate, adminOnly, questionController.createQuestion);
+router.put('/:id', authenticate, adminOnly, questionController.updateQuestion);
+router.delete('/:id', authenticate, adminOnly, questionController.deleteQuestion);
+router.post('/banks', authenticate, adminOnly, questionController.createQuestionBank);
 
 module.exports = router;

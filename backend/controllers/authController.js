@@ -1,50 +1,42 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
-// Generate JWT Token
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
+const generateToken = (id, role) => {
+  return jwt.sign({ id, role }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRE || '7d',
   });
 };
 
-// Register User
-exports.register = async (req, res) => {
+/**
+ * Register new user
+ */
+exports.register = async (req, res, next) => {
   try {
-    const { name, email, password, targetRole } = req.body;
+    const { name, email, password, targetRole, experience, skills } = req.body;
 
-    // Validation
     if (!name || !email || !password) {
-      return res.status(400).json({
-        message: 'Please provide name, email, and password',
-        status: 'error',
-      });
+      return res.status(400).json({ message: 'Name, email, and password are required', status: 'error' });
     }
 
-    // Check if user already exists
-    let user = await User.findOne({ email });
-    if (user) {
-      return res.status(400).json({
-        message: 'User already exists with this email',
-        status: 'error',
-      });
+    const existing = await User.findOne({ email });
+    if (existing) {
+      return res.status(400).json({ message: 'Email already registered', status: 'error' });
     }
 
-    // Create new user
-    user = new User({
+    const user = new User({
       name,
       email,
       password,
-      targetRole: targetRole || 'Software Engineer',
+      targetRole: targetRole || 'SDE',
+      experience: experience || 'Fresher',
+      skills: skills || [],
     });
 
     await user.save();
-
-    // Generate token
-    const token = generateToken(user._id);
+    const token = generateToken(user._id, user.role);
 
     res.status(201).json({
-      message: 'User registered successfully',
+      message: 'Registration successful',
       status: 'success',
       data: {
         token,
@@ -52,54 +44,42 @@ exports.register = async (req, res) => {
           id: user._id,
           name: user.name,
           email: user.email,
+          role: user.role,
           targetRole: user.targetRole,
+          experience: user.experience,
+          skills: user.skills,
+          level: user.level,
+          xp: user.xp,
         },
       },
     });
   } catch (error) {
-    console.error('Registration error:', error);
-    res.status(500).json({
-      message: error.message || 'Registration failed',
-      status: 'error',
-    });
+    next(error);
   }
 };
 
-// Login User
-exports.login = async (req, res) => {
+/**
+ * Login user
+ */
+exports.login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
-    // Validation
     if (!email || !password) {
-      return res.status(400).json({
-        message: 'Please provide email and password',
-        status: 'error',
-      });
+      return res.status(400).json({ message: 'Email and password are required', status: 'error' });
     }
 
-    // Find user and select password
     const user = await User.findOne({ email }).select('+password');
-
     if (!user) {
-      return res.status(401).json({
-        message: 'Invalid email or password',
-        status: 'error',
-      });
+      return res.status(401).json({ message: 'Invalid credentials', status: 'error' });
     }
 
-    // Check password
-    const isPasswordMatched = await user.matchPassword(password);
-
-    if (!isPasswordMatched) {
-      return res.status(401).json({
-        message: 'Invalid email or password',
-        status: 'error',
-      });
+    const isMatch = await user.matchPassword(password);
+    if (!isMatch) {
+      return res.status(401).json({ message: 'Invalid credentials', status: 'error' });
     }
 
-    // Generate token
-    const token = generateToken(user._id);
+    const token = generateToken(user._id, user.role);
 
     res.status(200).json({
       message: 'Login successful',
@@ -110,53 +90,46 @@ exports.login = async (req, res) => {
           id: user._id,
           name: user.name,
           email: user.email,
+          role: user.role,
           targetRole: user.targetRole,
+          experience: user.experience,
+          skills: user.skills,
+          level: user.level,
+          xp: user.xp,
           averageScore: user.averageScore,
           totalInterviews: user.totalInterviews,
+          badges: user.badges,
+          currentStreak: user.currentStreak,
         },
       },
     });
   } catch (error) {
-    console.error('Login error:', error);
-    res.status(500).json({
-      message: error.message || 'Login failed',
-      status: 'error',
-    });
+    next(error);
   }
 };
 
-// Get Current User
-exports.getCurrentUser = async (req, res) => {
+/**
+ * Get current user
+ */
+exports.getCurrentUser = async (req, res, next) => {
   try {
     const user = await User.findById(req.userId);
-
     if (!user) {
-      return res.status(404).json({
-        message: 'User not found',
-        status: 'error',
-      });
+      return res.status(404).json({ message: 'User not found', status: 'error' });
     }
 
     res.status(200).json({
-      message: 'User fetched successfully',
       status: 'success',
-      data: {
-        user,
-      },
+      data: { user },
     });
   } catch (error) {
-    console.error('Get user error:', error);
-    res.status(500).json({
-      message: error.message || 'Failed to fetch user',
-      status: 'error',
-    });
+    next(error);
   }
 };
 
-// Logout (Frontend will handle token removal)
+/**
+ * Logout
+ */
 exports.logout = (req, res) => {
-  res.status(200).json({
-    message: 'Logout successful',
-    status: 'success',
-  });
+  res.status(200).json({ message: 'Logged out successfully', status: 'success' });
 };

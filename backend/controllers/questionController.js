@@ -1,204 +1,182 @@
 const Question = require('../models/Question');
-const { OpenAI } = require('openai');
+const QuestionBank = require('../models/QuestionBank');
+const QuestionGenerationAgent = require('../services/agents/questionGenerationAgent');
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+const questionAgent = new QuestionGenerationAgent();
 
-// Get all questions by filter
-exports.getQuestions = async (req, res) => {
+/**
+ * Get questions with filters
+ */
+exports.getQuestions = async (req, res, next) => {
   try {
-    const { jobRole, category, difficulty, limit = 10, page = 1 } = req.query;
-
-    let filter = {};
+    const { jobRole, category, difficulty, tags, company, limit = 10, page = 1 } = req.query;
+    const filter = { isActive: true };
     if (jobRole) filter.jobRole = jobRole;
     if (category) filter.category = category;
     if (difficulty) filter.difficulty = difficulty;
+    if (tags) filter.tags = { $in: tags.split(',') };
+    if (company) filter.companySpecific = company;
 
     const skip = (page - 1) * limit;
-
-    const questions = await Question.find(filter)
-      .limit(parseInt(limit))
-      .skip(skip)
-      .sort({ createdAt: -1 });
-
-    const total = await Question.countDocuments(filter);
+    const [questions, total] = await Promise.all([
+      Question.find(filter).limit(parseInt(limit)).skip(skip).sort({ createdAt: -1 }),
+      Question.countDocuments(filter),
+    ]);
 
     res.status(200).json({
-      message: 'Questions fetched successfully',
       status: 'success',
       data: {
         questions,
-        pagination: {
-          total,
-          page: parseInt(page),
-          pages: Math.ceil(total / parseInt(limit)),
-        },
+        pagination: { total, page: parseInt(page), pages: Math.ceil(total / parseInt(limit)) },
       },
     });
   } catch (error) {
-    console.error('Get questions error:', error);
-    res.status(500).json({
-      message: error.message || 'Failed to fetch questions',
-      status: 'error',
-    });
+    next(error);
   }
 };
 
-// Get single question
-exports.getQuestion = async (req, res) => {
+/**
+ * Get single question by ID
+ */
+exports.getQuestion = async (req, res, next) => {
   try {
-    const { id } = req.params;
-
-    const question = await Question.findById(id);
-
+    const question = await Question.findById(req.params.id);
     if (!question) {
-      return res.status(404).json({
-        message: 'Question not found',
-        status: 'error',
-      });
+      return res.status(404).json({ message: 'Question not found', status: 'error' });
     }
-
-    res.status(200).json({
-      message: 'Question fetched successfully',
-      status: 'success',
-      data: {
-        question,
-      },
-    });
+    question.timesAsked += 1;
+    await question.save();
+    res.status(200).json({ status: 'success', data: { question } });
   } catch (error) {
-    console.error('Get question error:', error);
-    res.status(500).json({
-      message: error.message || 'Failed to fetch question',
-      status: 'error',
-    });
+    next(error);
   }
 };
 
-// Generate question using AI
-exports.generateQuestion = async (req, res) => {
+/**
+ * Generate AI question
+ */
+exports.generateQuestion = async (req, res, next) => {
   try {
-    const { jobRole, category, difficulty } = req.body;
-
+    const { jobRole, category, difficulty, companyStyle, skills } = req.body;
     if (!jobRole || !category) {
-      return res.status(400).json({
-        message: 'Please provide jobRole and category',
-        status: 'error',
-      });
+      return res.status(400).json({ message: 'jobRole and category are required', status: 'error' });
     }
 
-    // Call OpenAI API to generate question
-    const prompt = `Generate a ${difficulty || 'Medium'} difficulty interview question for a ${jobRole} position in the ${category} category. 
-    
-    Provide response in JSON format:
-    {
-      "title": "Question title",
-      "description": "Detailed question description",
-      "expectedKeyPoints": ["key point 1", "key point 2", "key point 3"],
-      "sampleAnswer": "A sample answer to this question"
-    }`;
-
-    const response = await openai.chat.completions.create({
-      model: 'gpt-3.5-turbo',
-      messages: [
-        {
-          role: 'user',
-          content: prompt,
-        },
-      ],
-      temperature: 0.7,
-    });
-
-    const aiResponse = JSON.parse(response.choices[0].message.content);
-
-    // Save question to database
-    const question = new Question({
-      title: aiResponse.title,
-      description: aiResponse.description,
-      category,
+    const question = await questionAgent.generateSingleQuestion({
       jobRole,
+      category,
       difficulty: difficulty || 'Medium',
-      expectedKeyPoints: aiResponse.expectedKeyPoints,
-      sampleAnswer: aiResponse.sampleAnswer,
-      generatedBy: 'ai',
+      companyStyle,
+      skills,
+      resumeText: req.user?.resumeText,
     });
 
-    await question.save();
-
-    res.status(201).json({
-      message: 'Question generated successfully',
-      status: 'success',
-      data: {
-        question,
-      },
-    });
+    res.status(201).json({ message: 'Question generated', status: 'success', data: { question } });
   } catch (error) {
-    console.error('Generate question error:', error);
-    res.status(500).json({
-      message: error.message || 'Failed to generate question',
-      status: 'error',
-    });
+    next(error);
   }
 };
 
-// Create question manually
-exports.createQuestion = async (req, res) => {
+/**
+ * Generate resume-based questions
+ */
+exports.generateResumeQuestions = async (req, res, next) => {
   try {
-    const {
-      title,
-      description,
-      category,
-      jobRole,
-      difficulty,
-      expectedKeyPoints,
-      sampleAnswer,
-    } = req.body;
+    const { jobRole, count = 5 } = req.body;
+    const user = req.user;
 
+    if (!user.resumeText) {
+      return res.status(400).json({ message: 'Please upload your resume first', status: 'error' });
+    }
+
+    const questions = await questionAgent.generateResumeQuestions(user.resumeText, jobRole || user.targetRole, count);
+
+    res.status(201).json({
+      message: `${questions.length} resume-based questions generated`,
+      status: 'success',
+      data: { questions },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Create question manually (admin)
+ */
+exports.createQuestion = async (req, res, next) => {
+  try {
     const question = new Question({
-      title,
-      description,
-      category,
-      jobRole,
-      difficulty,
-      expectedKeyPoints,
-      sampleAnswer,
+      ...req.body,
       generatedBy: 'manual',
+      createdBy: req.userId,
     });
-
     await question.save();
-
-    res.status(201).json({
-      message: 'Question created successfully',
-      status: 'success',
-      data: {
-        question,
-      },
-    });
+    res.status(201).json({ message: 'Question created', status: 'success', data: { question } });
   } catch (error) {
-    console.error('Create question error:', error);
-    res.status(500).json({
-      message: error.message || 'Failed to create question',
-      status: 'error',
-    });
+    next(error);
   }
 };
 
-// Delete question
-exports.deleteQuestion = async (req, res) => {
+/**
+ * Update question (admin)
+ */
+exports.updateQuestion = async (req, res, next) => {
   try {
-    const { id } = req.params;
-
-    await Question.findByIdAndDelete(id);
-
-    res.status(200).json({
-      message: 'Question deleted successfully',
-      status: 'success',
+    const question = await Question.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+      runValidators: true,
     });
+    if (!question) {
+      return res.status(404).json({ message: 'Question not found', status: 'error' });
+    }
+    res.status(200).json({ message: 'Question updated', status: 'success', data: { question } });
   } catch (error) {
-    console.error('Delete question error:', error);
-    res.status(500).json({
-      message: error.message || 'Failed to delete question',
-      status: 'error',
+    next(error);
+  }
+};
+
+/**
+ * Delete question (admin)
+ */
+exports.deleteQuestion = async (req, res, next) => {
+  try {
+    await Question.findByIdAndDelete(req.params.id);
+    res.status(200).json({ message: 'Question deleted', status: 'success' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// --- Question Bank Management ---
+
+/**
+ * Get question banks
+ */
+exports.getQuestionBanks = async (req, res, next) => {
+  try {
+    const banks = await QuestionBank.find({ isActive: true })
+      .populate('createdBy', 'name')
+      .sort({ usageCount: -1 });
+
+    res.status(200).json({ status: 'success', data: { banks } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Create question bank (admin)
+ */
+exports.createQuestionBank = async (req, res, next) => {
+  try {
+    const bank = new QuestionBank({
+      ...req.body,
+      createdBy: req.userId,
     });
+    await bank.save();
+    res.status(201).json({ message: 'Question bank created', status: 'success', data: { bank } });
+  } catch (error) {
+    next(error);
   }
 };

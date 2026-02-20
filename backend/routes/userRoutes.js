@@ -1,11 +1,14 @@
 const express = require('express');
 const router = express.Router();
 const userController = require('../controllers/userController');
-const authMiddleware = require('../middleware/authMiddleware');
+const { authenticate } = require('../middleware/authMiddleware');
+const { uploadResume, uploadProfileImage } = require('../middleware/uploadMiddleware');
 
-// All routes are protected
-router.get('/profile', authMiddleware, userController.getUserProfile);
-router.put('/profile', authMiddleware, userController.updateUserProfile);
-router.get('/stats', authMiddleware, userController.getUserStats);
+router.get('/profile', authenticate, userController.getProfile);
+router.put('/profile', authenticate, userController.updateProfile);
+router.post('/resume', authenticate, uploadResume.single('resume'), userController.uploadResume);
+router.put('/skills', authenticate, userController.updateSkills);
+router.get('/stats', authenticate, userController.getStats);
+router.get('/history', authenticate, userController.getInterviewHistory);
 
 module.exports = router;

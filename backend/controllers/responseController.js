@@ -1,217 +1,121 @@
 const Response = require('../models/Response');
 const Question = require('../models/Question');
-const User = require('../models/User');
-const { OpenAI } = require('openai');
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
-
-// Submit answer
-exports.submitAnswer = async (req, res) => {
+/**
+ * Get user's responses
+ */
+exports.getUserResponses = async (req, res, next) => {
   try {
-    const { questionId, answer, answerDuration } = req.body;
-    const userId = req.userId;
-
-    if (!questionId || !answer) {
-      return res.status(400).json({
-        message: 'Please provide questionId and answer',
-        status: 'error',
-      });
-    }
-
-    const question = await Question.findById(questionId);
-    if (!question) {
-      return res.status(404).json({
-        message: 'Question not found',
-        status: 'error',
-      });
-    }
-
-    // Create response document
-    const response = new Response({
-      userId,
-      questionId,
-      answer,
-      answerDuration: answerDuration || 0,
-    });
-
-    await response.save();
-
-    res.status(201).json({
-      message: 'Answer submitted successfully',
-      status: 'success',
-      data: {
-        response,
-      },
-    });
-  } catch (error) {
-    console.error('Submit answer error:', error);
-    res.status(500).json({
-      message: error.message || 'Failed to submit answer',
-      status: 'error',
-    });
-  }
-};
-
-// Evaluate answer using AI
-exports.evaluateAnswer = async (req, res) => {
-  try {
-    const { responseId } = req.params;
-
-    const response = await Response.findById(responseId)
-      .populate('questionId')
-      .populate('userId');
-
-    if (!response) {
-      return res.status(404).json({
-        message: 'Response not found',
-        status: 'error',
-      });
-    }
-
-    // Prepare evaluation prompt
-    const prompt = `Evaluate the following interview answer based on the question asked.
-
-Question: ${response.questionId.description}
-
-Expected Key Points: ${response.questionId.expectedKeyPoints.join(', ')}
-
-User's Answer: ${response.answer}
-
-Provide evaluation in JSON format:
-{
-  "relevance": 0-100,
-  "clarity": 0-100,
-  "completeness": 0-100,
-  "fluency": 0-100,
-  "technicalAccuracy": 0-100,
-  "overallScore": 0-100,
-  "feedback": "Detailed feedback on the answer",
-  "strengths": ["strength 1", "strength 2"],
-  "improvements": ["area for improvement 1", "area for improvement 2"]
-}`;
-
-    const evaluation = await openai.chat.completions.create({
-      model: 'gpt-3.5-turbo',
-      messages: [
-        {
-          role: 'user',
-          content: prompt,
-        },
-      ],
-      temperature: 0.7,
-    });
-
-    const evaluationData = JSON.parse(evaluation.choices[0].message.content);
-
-    // Update response with evaluation
-    response.score = evaluationData.overallScore;
-    response.feedback = evaluationData.feedback;
-    response.evaluationDetails = {
-      relevance: evaluationData.relevance,
-      clarity: evaluationData.clarity,
-      completeness: evaluationData.completeness,
-      fluency: evaluationData.fluency,
-      technicalAccuracy: evaluationData.technicalAccuracy,
-    };
-    response.isEvaluated = true;
-    response.evaluatedAt = new Date();
-
-    await response.save();
-
-    // Update user's average score
-    const userResponses = await Response.find({ userId: response.userId });
-    const totalScore = userResponses.reduce((sum, r) => sum + (r.score || 0), 0);
-    const avgScore = Math.round(totalScore / userResponses.length);
-
-    await User.findByIdAndUpdate(response.userId, {
-      averageScore: avgScore,
-      totalInterviews: userResponses.length,
-    });
-
-    res.status(200).json({
-      message: 'Answer evaluated successfully',
-      status: 'success',
-      data: {
-        response,
-        evaluation: evaluationData,
-      },
-    });
-  } catch (error) {
-    console.error('Evaluate answer error:', error);
-    res.status(500).json({
-      message: error.message || 'Failed to evaluate answer',
-      status: 'error',
-    });
-  }
-};
-
-// Get user responses
-exports.getUserResponses = async (req, res) => {
-  try {
-    const { limit = 10, page = 1 } = req.query;
-    const userId = req.userId;
+    const { sessionId, limit = 10, page = 1 } = req.query;
+    const filter = { userId: req.userId };
+    if (sessionId) filter.sessionId = sessionId;
 
     const skip = (page - 1) * limit;
-
-    const responses = await Response.find({ userId })
-      .populate('questionId')
-      .limit(parseInt(limit))
-      .skip(skip)
-      .sort({ createdAt: -1 });
-
-    const total = await Response.countDocuments({ userId });
+    const [responses, total] = await Promise.all([
+      Response.find(filter)
+        .populate('questionId', 'title category difficulty')
+        .limit(parseInt(limit))
+        .skip(skip)
+        .sort({ createdAt: -1 }),
+      Response.countDocuments(filter),
+    ]);
 
     res.status(200).json({
-      message: 'Responses fetched successfully',
       status: 'success',
       data: {
         responses,
-        pagination: {
-          total,
-          page: parseInt(page),
-          pages: Math.ceil(total / parseInt(limit)),
-        },
+        pagination: { total, page: parseInt(page), pages: Math.ceil(total / parseInt(limit)) },
       },
     });
   } catch (error) {
-    console.error('Get responses error:', error);
-    res.status(500).json({
-      message: error.message || 'Failed to fetch responses',
-      status: 'error',
-    });
+    next(error);
   }
 };
 
-// Get single response
-exports.getResponse = async (req, res) => {
+/**
+ * Get single response details
+ */
+exports.getResponse = async (req, res, next) => {
   try {
-    const { id } = req.params;
-
-    const response = await Response.findById(id)
+    const response = await Response.findById(req.params.id)
       .populate('questionId')
-      .populate('userId');
+      .populate('sessionId', 'title jobRole roundType');
 
     if (!response) {
-      return res.status(404).json({
-        message: 'Response not found',
-        status: 'error',
-      });
+      return res.status(404).json({ message: 'Response not found', status: 'error' });
     }
 
-    res.status(200).json({
-      message: 'Response fetched successfully',
-      status: 'success',
-      data: {
-        response,
-      },
-    });
+    res.status(200).json({ status: 'success', data: { response } });
   } catch (error) {
-    console.error('Get response error:', error);
-    res.status(500).json({
-      message: error.message || 'Failed to fetch response',
-      status: 'error',
-    });
+    next(error);
+  }
+};
+
+/**
+ * Get response analytics for a session
+ */
+exports.getSessionResponseAnalytics = async (req, res, next) => {
+  try {
+    const { sessionId } = req.params;
+    const responses = await Response.find({ sessionId, isEvaluated: true })
+      .populate('questionId', 'title category difficulty');
+
+    const analytics = {
+      totalResponses: responses.length,
+      averageScore: 0,
+      categoryBreakdown: {},
+      communicationMetrics: {
+        averageFluency: 0,
+        totalFillers: 0,
+        averageSpeechSpeed: 0,
+      },
+      emotionMetrics: {
+        averageConfidence: 0,
+        averageEngagement: 0,
+        averageStress: 0,
+      },
+      responses: responses.map((r) => ({
+        question: r.questionId?.title,
+        category: r.questionId?.category,
+        score: r.score,
+        evaluation: r.evaluationDetails,
+        communication: r.communicationScores,
+        emotion: r.emotionData,
+      })),
+    };
+
+    if (responses.length > 0) {
+      const avg = (arr) => Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
+
+      analytics.averageScore = avg(responses.map((r) => r.score || 0));
+      analytics.communicationMetrics = {
+        averageFluency: avg(responses.map((r) => r.communicationScores?.fluency || 0)),
+        totalFillers: responses.reduce((sum, r) => sum + (r.communicationScores?.fillerWordCount || 0), 0),
+        averageSpeechSpeed: avg(responses.map((r) => r.communicationScores?.speechSpeed || 0)),
+      };
+      analytics.emotionMetrics = {
+        averageConfidence: avg(responses.map((r) => r.emotionData?.confidence || 0)),
+        averageEngagement: avg(responses.map((r) => r.emotionData?.engagement || 0)),
+        averageStress: avg(responses.map((r) => r.emotionData?.stress || 0)),
+      };
+
+      // Category breakdown
+      responses.forEach((r) => {
+        const cat = r.questionId?.category || 'Unknown';
+        if (!analytics.categoryBreakdown[cat]) {
+          analytics.categoryBreakdown[cat] = { scores: [], count: 0 };
+        }
+        analytics.categoryBreakdown[cat].scores.push(r.score || 0);
+        analytics.categoryBreakdown[cat].count += 1;
+      });
+
+      for (const [cat, data] of Object.entries(analytics.categoryBreakdown)) {
+        analytics.categoryBreakdown[cat].averageScore = avg(data.scores);
+      }
+    }
+
+    res.status(200).json({ status: 'success', data: { analytics } });
+  } catch (error) {
+    next(error);
   }
 };

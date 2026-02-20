@@ -1,47 +1,50 @@
 import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import Navbar from './components/Navbar';
-import Footer from './components/Footer';
-import { authAPI } from './services/api';
-import { setUser } from './redux/authSlice';
+import { Toaster } from 'react-hot-toast';
 
-// Pages
+// Layout Components
+import Navbar from './components/common/Navbar';
+import Footer from './components/common/Footer';
+import ProtectedRoute from './components/common/ProtectedRoute';
+import Loading from './components/common/Loading';
+
+// Redux
+import { loadUser } from './redux/authSlice';
+
+// Pages - Public
 import HomePage from './pages/HomePage';
-import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
-import DashboardPage from './pages/DashboardPage';
-import InterviewPage from './pages/InterviewPage';
-import ProfilePage from './pages/ProfilePage';
-import ResultsPage from './pages/ResultsPage';
+import LoginPage from './pages/auth/LoginPage';
+import RegisterPage from './pages/auth/RegisterPage';
 
-// Protected Route Component
-const ProtectedRoute = ({ children }) => {
-  const { token } = useSelector((state) => state.auth);
-  return token ? children : <Navigate to="/login" replace />;
-};
+// Pages - Protected (User)
+import DashboardPage from './pages/DashboardPage';
+import InterviewSetupPage from './pages/InterviewSetupPage';
+import InterviewPage from './pages/InterviewPage';
+import ResultsPage from './pages/ResultsPage';
+import ProfilePage from './pages/ProfilePage';
+import AnalyticsPage from './pages/AnalyticsPage';
+import SessionHistoryPage from './pages/SessionHistoryPage';
+import FeedbackPage from './pages/FeedbackPage';
+
+// Pages - Role-Based
+import AdminPage from './pages/AdminPage';
+import RecruiterPage from './pages/RecruiterPage';
 
 function App() {
   const dispatch = useDispatch();
-  const { token } = useSelector((state) => state.auth);
+  const { token, loading } = useSelector((state) => state.auth);
 
-  // Try to get user info on app load
+  // Load user on app mount if token exists
   useEffect(() => {
-    const verifyToken = async () => {
-      if (token) {
-        try {
-          const response = await authAPI.getCurrentUser();
-          if (response.data.data.user) {
-            dispatch(setUser(response.data.data.user));
-          }
-        } catch (error) {
-          console.error('Token verification failed:', error);
-        }
-      }
-    };
+    if (token) {
+      dispatch(loadUser());
+    }
+  }, [dispatch, token]);
 
-    verifyToken();
-  }, [token, dispatch]);
+  if (loading && token) {
+    return <Loading fullScreen />;
+  }
 
   return (
     <Router>
@@ -49,12 +52,12 @@ function App() {
         <Navbar />
         <main className="flex-1">
           <Routes>
-            {/* Public Routes */}
+            {/* ===== Public Routes ===== */}
             <Route path="/" element={<HomePage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
 
-            {/* Protected Routes */}
+            {/* ===== Protected Routes (Any Authenticated User) ===== */}
             <Route
               path="/dashboard"
               element={
@@ -64,10 +67,26 @@ function App() {
               }
             />
             <Route
-              path="/interview"
+              path="/interview/setup"
+              element={
+                <ProtectedRoute>
+                  <InterviewSetupPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/interview/:sessionId"
               element={
                 <ProtectedRoute>
                   <InterviewPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/results/:sessionId"
+              element={
+                <ProtectedRoute>
+                  <ResultsPage />
                 </ProtectedRoute>
               }
             />
@@ -80,19 +99,73 @@ function App() {
               }
             />
             <Route
-              path="/results/:sessionId"
+              path="/analytics"
               element={
                 <ProtectedRoute>
-                  <ResultsPage />
+                  <AnalyticsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/history"
+              element={
+                <ProtectedRoute>
+                  <SessionHistoryPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/feedback/:sessionId"
+              element={
+                <ProtectedRoute>
+                  <FeedbackPage />
                 </ProtectedRoute>
               }
             />
 
-            {/* 404 Page */}
+            {/* ===== Role-Based Routes ===== */}
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute roles={['admin']}>
+                  <AdminPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/recruiter"
+              element={
+                <ProtectedRoute roles={['recruiter', 'admin']}>
+                  <RecruiterPage />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* ===== Catch-all Redirect ===== */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
         <Footer />
+
+        {/* Toast Notifications */}
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 4000,
+            style: {
+              background: '#1f2937',
+              color: '#f9fafb',
+              borderRadius: '12px',
+              padding: '12px 16px',
+            },
+            success: {
+              iconTheme: { primary: '#10b981', secondary: '#f9fafb' },
+            },
+            error: {
+              iconTheme: { primary: '#ef4444', secondary: '#f9fafb' },
+            },
+          }}
+        />
       </div>
     </Router>
   );
