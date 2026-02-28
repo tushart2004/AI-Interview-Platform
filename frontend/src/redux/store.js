@@ -4,6 +4,7 @@ import interviewReducer from './interviewSlice';
 import questionReducer from './questionSlice';
 import analyticsReducer from './analyticsSlice';
 import webcamReducer from './webcamSlice';
+import themeReducer from './themeSlice';
 
 const store = configureStore({
   reducer: {
@@ -12,6 +13,7 @@ const store = configureStore({
     questions: questionReducer,
     analytics: analyticsReducer,
     webcam: webcamReducer,
+    theme: themeReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({

@@ -26,7 +26,7 @@ const ProfilePage = () => {
       await dispatch(updateProfile({ ...formData, skills })).unwrap();
       toast.success('Profile updated!');
     } catch (err) {
-      toast.error(err || 'Failed to update');
+      toast.error(typeof err === 'string' ? err : err?.message || 'Failed to update');
     }
   };
 

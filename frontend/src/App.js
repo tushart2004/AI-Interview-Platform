@@ -34,6 +34,7 @@ import RecruiterPage from './pages/RecruiterPage';
 function App() {
   const dispatch = useDispatch();
   const { token, loading } = useSelector((state) => state.auth);
+  const { mode } = useSelector((state) => state.theme);
 
   // Load user on app mount if token exists
   useEffect(() => {
@@ -42,13 +43,22 @@ function App() {
     }
   }, [dispatch, token]);
 
+  // Apply theme to document element
+  useEffect(() => {
+    if (mode === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [mode]);
+
   if (loading && token) {
     return <Loading fullScreen />;
   }
 
   return (
     <Router>
-      <div className="min-h-screen flex flex-col bg-gray-50">
+      <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
         <Navbar />
         <main className="flex-1">
           <Routes>

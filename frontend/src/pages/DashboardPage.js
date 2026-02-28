@@ -62,7 +62,7 @@ const DashboardPage = () => {
         <WeakAreaDetector weakAreas={dashboard?.weakAreas} />
 
         {/* Recent Sessions */}
-        {sessions.length > 0 && (
+        {sessions && sessions.length > 0 && (
           <div className="bg-gray-800 rounded-xl overflow-hidden">
             <div className="flex items-center justify-between p-4 border-b border-gray-700">
               <h3 className="text-white font-semibold">Recent Sessions</h3>

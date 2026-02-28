@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { useDispatch } from 'react-redux';
 import { uploadResume } from '../../redux/authSlice';
-import { FiUpload, FiFile, FiCheckCircle } from 'react-icons/fi';
+import { FiUpload, FiCheckCircle } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 
 const ResumeUploader = ({ currentResume }) => {
@@ -30,7 +30,7 @@ const ResumeUploader = ({ currentResume }) => {
         await dispatch(uploadResume(formData)).unwrap();
         toast.success('Resume uploaded successfully!');
       } catch (err) {
-        toast.error(err || 'Upload failed');
+        toast.error(typeof err === 'string' ? err : err?.message || 'Upload failed');
       }
     },
     [dispatch]

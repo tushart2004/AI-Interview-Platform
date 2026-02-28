@@ -46,7 +46,7 @@ const QuestionDisplay = ({ question, roundNumber, totalRounds, aiMessage }) => {
       {/* AI Interviewer Message */}
       {aiMessage && (
         <div className="bg-gray-900/50 rounded-lg p-4 mb-4 border-l-4 border-purple-500">
-          <p className="text-sm text-gray-300 italic">{aiMessage}</p>
+          <p className="text-sm text-gray-300 italic">{typeof aiMessage === 'string' ? aiMessage : aiMessage?.text || aiMessage?.message || JSON.stringify(aiMessage)}</p>
         </div>
       )}
 

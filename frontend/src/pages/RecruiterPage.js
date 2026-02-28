@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import api from '../services/api';
 import Loading from '../components/common/Loading';
 import { FiUsers, FiSearch, FiEye, FiBarChart2 } from 'react-icons/fi';
-import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
 const RecruiterPage = () => {

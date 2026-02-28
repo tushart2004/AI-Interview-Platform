@@ -25,8 +25,8 @@ const WeakAreaDetector = ({ weakAreas = [] }) => {
             <div className="flex items-center gap-3">
               <FiTrendingDown className="text-red-400 w-4 h-4" />
               <div>
-                <p className="text-sm text-white font-medium">{area.category || area}</p>
-                {area.tip && <p className="text-xs text-gray-500 mt-0.5">{area.tip}</p>}
+                <p className="text-sm text-white font-medium">{typeof area === 'string' ? area : area.category || 'Unknown'}</p>
+                {area.tip && <p className="text-xs text-gray-500 mt-0.5">{typeof area.tip === 'string' ? area.tip : JSON.stringify(area.tip)}</p>}
               </div>
             </div>
             {area.score !== undefined && (

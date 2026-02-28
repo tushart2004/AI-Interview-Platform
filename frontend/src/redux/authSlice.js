@@ -5,8 +5,8 @@ import api from '../services/api';
 export const registerUser = createAsyncThunk('auth/register', async (userData, { rejectWithValue }) => {
   try {
     const { data } = await api.post('/auth/register', userData);
-    localStorage.setItem('token', data.token);
-    return data;
+    localStorage.setItem('token', data.data.token);
+    return data.data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Registration failed');
   }
@@ -15,8 +15,8 @@ export const registerUser = createAsyncThunk('auth/register', async (userData, {
 export const loginUser = createAsyncThunk('auth/login', async (credentials, { rejectWithValue }) => {
   try {
     const { data } = await api.post('/auth/login', credentials);
-    localStorage.setItem('token', data.token);
-    return data;
+    localStorage.setItem('token', data.data.token);
+    return data.data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Login failed');
   }
@@ -25,7 +25,7 @@ export const loginUser = createAsyncThunk('auth/login', async (credentials, { re
 export const loadUser = createAsyncThunk('auth/loadUser', async (_, { rejectWithValue }) => {
   try {
     const { data } = await api.get('/auth/me');
-    return data;
+    return data.data;
   } catch (err) {
     localStorage.removeItem('token');
     return rejectWithValue(err.response?.data?.message || 'Auth failed');
@@ -35,7 +35,7 @@ export const loadUser = createAsyncThunk('auth/loadUser', async (_, { rejectWith
 export const updateProfile = createAsyncThunk('auth/updateProfile', async (profileData, { rejectWithValue }) => {
   try {
     const { data } = await api.put('/users/profile', profileData);
-    return data;
+    return data.data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Update failed');
   }
@@ -46,7 +46,7 @@ export const uploadResume = createAsyncThunk('auth/uploadResume', async (formDat
     const { data } = await api.post('/users/resume', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
-    return data;
+    return data.data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Upload failed');
   }
@@ -56,7 +56,7 @@ const initialState = {
   user: null,
   token: localStorage.getItem('token'),
   isAuthenticated: false,
-  loading: true,
+  loading: false,
   error: null,
 };
 

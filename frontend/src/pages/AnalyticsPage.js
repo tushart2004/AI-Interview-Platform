@@ -48,7 +48,7 @@ const AnalyticsPage = () => {
             <div className="space-y-3">
               {(suggestions.suggestions || []).map((s, i) => (
                 <div key={i} className="bg-gray-900 rounded-lg p-4">
-                  <p className="text-sm text-white">{s.suggestion || s}</p>
+                  <p className="text-sm text-white">{typeof s === 'string' ? s : s?.suggestion || JSON.stringify(s)}</p>
                   {s.category && <span className="text-xs text-gray-500 mt-1 block">{s.category}</span>}
                 </div>
               ))}

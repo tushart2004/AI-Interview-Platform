@@ -11,8 +11,11 @@ dotenv.config();
 
 const app = express();
 
-// Connect to MongoDB
-connectDB();
+// Connect to MongoDB (non-blocking)
+console.log('⏳ Initializing MongoDB connection...');
+connectDB().catch(err => {
+  console.error('⚠️ MongoDB initialization queued - will retry');
+});
 
 // Create uploads directories
 ['uploads/resumes', 'uploads/profiles'].forEach((dir) => {

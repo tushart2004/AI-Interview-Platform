@@ -25,7 +25,7 @@ const ImprovementTips = ({ tips = [], improvementPlan }) => {
                 priorityColors[tip.priority] || 'border-gray-500 bg-gray-900'
               }`}
             >
-              <p className="text-sm text-white">{tip.tip || tip}</p>
+              <p className="text-sm text-white">{typeof tip === 'string' ? tip : tip?.tip || JSON.stringify(tip)}</p>
               {tip.category && (
                 <span className="text-xs text-gray-500 mt-1 block">{tip.category}</span>
               )}
@@ -56,7 +56,7 @@ const ImprovementTips = ({ tips = [], improvementPlan }) => {
                     <li key={i} className="flex items-start gap-2 text-sm text-gray-300">
                       <FiBookOpen className="w-3 h-3 mt-1 text-blue-400 flex-shrink-0" />
                       <div>
-                        <span>{item.action || item}</span>
+                        <span>{typeof item === 'string' ? item : item?.action || JSON.stringify(item)}</span>
                         {item.resource && (
                           <span className="text-xs text-blue-400 ml-2">({item.resource})</span>
                         )}

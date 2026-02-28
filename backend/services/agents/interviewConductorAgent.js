@@ -4,6 +4,7 @@
  * dynamically selects questions, maintains conversational tone.
  */
 const { getAICompletion } = require('../../config/ai');
+const parseAIResponse = require('../../utils/parseAIResponse');
 
 class InterviewConductorAgent {
   constructor() {
@@ -35,9 +36,13 @@ Provide a brief greeting (2-3 sentences), explain the interview format briefly, 
 Respond in JSON: { "greeting": "...", "rules": "..." }`;
 
     try {
+      console.log(`🎤 AI Conductor: Generating greeting for ${simulationMode} mode`);
       const response = await getAICompletion(prompt, this.systemPrompt);
-      return JSON.parse(response);
+      console.log(`   ✅ Greeting generated`);
+      return parseAIResponse(response);
     } catch (error) {
+      console.error(`   ❌ AI greeting generation failed: ${error.message}`);
+      console.log(`   🔄 Using fallback greeting...`);
       return {
         greeting: `Hello ${candidateName || 'there'}! Welcome to your ${jobRole} interview practice session. I'll be your interviewer today.`,
         rules: `I'll ask you a series of questions. Take your time to think, and answer naturally as you would in a real interview. Let's begin when you're ready!`,
@@ -97,7 +102,7 @@ Respond in JSON: { "closing": "...", "encouragement": "..." }`;
 
     try {
       const response = await getAICompletion(prompt, this.systemPrompt);
-      return JSON.parse(response);
+      return parseAIResponse(response);
     } catch (error) {
       return {
         closing: `Thank you for completing this interview session, ${candidateName || 'Candidate'}. I appreciate the time and effort you put into your responses.`,

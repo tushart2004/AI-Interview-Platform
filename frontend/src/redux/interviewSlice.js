@@ -5,7 +5,7 @@ import api from '../services/api';
 export const startInterview = createAsyncThunk('interview/start', async (config, { rejectWithValue }) => {
   try {
     const { data } = await api.post('/interviews/start', config);
-    return data;
+    return data.data || data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Failed to start interview');
   }
@@ -15,7 +15,7 @@ export const startInterview = createAsyncThunk('interview/start', async (config,
 export const submitAnswer = createAsyncThunk('interview/submitAnswer', async ({ sessionId, answerData }, { rejectWithValue }) => {
   try {
     const { data } = await api.post(`/interviews/${sessionId}/answer`, answerData);
-    return data;
+    return data.data || data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Failed to submit answer');
   }
@@ -25,7 +25,7 @@ export const submitAnswer = createAsyncThunk('interview/submitAnswer', async ({ 
 export const completeInterview = createAsyncThunk('interview/complete', async (sessionId, { rejectWithValue }) => {
   try {
     const { data } = await api.post(`/interviews/${sessionId}/complete`);
-    return data;
+    return data.data || data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Failed to complete interview');
   }
@@ -35,7 +35,7 @@ export const completeInterview = createAsyncThunk('interview/complete', async (s
 export const getSession = createAsyncThunk('interview/getSession', async (sessionId, { rejectWithValue }) => {
   try {
     const { data } = await api.get(`/interviews/${sessionId}`);
-    return data;
+    return data.data || data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Failed to load session');
   }
@@ -45,7 +45,7 @@ export const getSession = createAsyncThunk('interview/getSession', async (sessio
 export const getSessionHistory = createAsyncThunk('interview/getHistory', async (params, { rejectWithValue }) => {
   try {
     const { data } = await api.get('/interviews/history', { params });
-    return data;
+    return data.data || data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Failed to load history');
   }
@@ -54,8 +54,8 @@ export const getSessionHistory = createAsyncThunk('interview/getHistory', async 
 // Pause session
 export const pauseInterview = createAsyncThunk('interview/pause', async (sessionId, { rejectWithValue }) => {
   try {
-    const { data } = await api.post(`/interviews/${sessionId}/pause`);
-    return data;
+    const { data } = await api.put(`/interviews/${sessionId}/pause`);
+    return data.data || data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Failed to pause');
   }
@@ -64,8 +64,8 @@ export const pauseInterview = createAsyncThunk('interview/pause', async (session
 // Resume session
 export const resumeInterview = createAsyncThunk('interview/resume', async (sessionId, { rejectWithValue }) => {
   try {
-    const { data } = await api.post(`/interviews/${sessionId}/resume`);
-    return data;
+    const { data } = await api.put(`/interviews/${sessionId}/resume`);
+    return data.data || data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Failed to resume');
   }
@@ -127,7 +127,7 @@ const interviewSlice = createSlice({
         state.session = action.payload.session;
         state.currentQuestion = action.payload.firstQuestion;
         state.currentRound = 1;
-        state.totalRounds = action.payload.session.totalRounds || action.payload.session.rounds?.length || 10;
+        state.totalRounds = action.payload.session?.totalRounds || action.payload.totalQuestions || action.payload.session?.rounds?.length || 10;
         state.isInterviewActive = true;
         state.aiResponse = action.payload.greeting;
         state.emotionSnapshots = [];
@@ -167,7 +167,18 @@ const interviewSlice = createSlice({
       .addCase(getSession.pending, (state) => { state.loading = true; })
       .addCase(getSession.fulfilled, (state, action) => {
         state.loading = false;
-        state.session = action.payload.session;
+        const session = action.payload.session;
+        state.session = session;
+        if (session && ['started', 'in-progress'].includes(session.status)) {
+          state.isInterviewActive = true;
+          // Set current question from session's questions array
+          if (session.questions && session.questions.length > 0) {
+            const idx = session.currentQuestionIndex || 0;
+            state.currentQuestion = session.questions[idx] || session.questions[0];
+            state.currentRound = idx + 1;
+            state.totalRounds = session.totalRounds || session.questions.length;
+          }
+        }
       })
       .addCase(getSession.rejected, (state, action) => {
         state.loading = false;
@@ -178,7 +189,7 @@ const interviewSlice = createSlice({
       .addCase(getSessionHistory.fulfilled, (state, action) => {
         state.loading = false;
         state.sessions = action.payload.sessions;
-        state.totalSessions = action.payload.total;
+        state.totalSessions = action.payload.pagination?.total || action.payload.total || 0;
       })
       .addCase(getSessionHistory.rejected, (state, action) => {
         state.loading = false;

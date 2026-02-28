@@ -4,6 +4,7 @@
  * Communication clarity. Produces Knowledge, Communication, Confidence, Overall scores.
  */
 const { getAICompletion } = require('../../config/ai');
+const parseAIResponse = require('../../utils/parseAIResponse');
 
 class AnswerEvaluationAgent {
   constructor() {
@@ -19,16 +20,26 @@ Be fair but honest in your evaluations.`;
    */
   async evaluate({ question, answer, codeAnswer = null }) {
     if (!answer && !codeAnswer) {
+      console.log(`⏭️  Answer skipped - no response provided`);
       return this._getSkippedEvaluation();
     }
 
     const isCodingQuestion = !!codeAnswer && question.codingMeta;
 
+    console.log(`🤖 AI Evaluator: Analyzing ${isCodingQuestion ? 'coding' : 'verbal'} answer`);
+    console.log(`   Category: ${question.category} | Difficulty: ${question.difficulty}`);
+
     const prompt = this._buildEvaluationPrompt(question, answer, codeAnswer, isCodingQuestion);
 
     try {
+      console.log(`   📤 Sending evaluation request to AI...`);
       const response = await getAICompletion(prompt, this.systemPrompt);
-      const evaluation = JSON.parse(response);
+      const evaluation = parseAIResponse(response);
+
+      console.log(`   ✅ Evaluation complete`);
+      console.log(`      Technical: ${evaluation.technicalAccuracy}/100`);
+      console.log(`      Clarity: ${evaluation.clarity}/100`);
+      console.log(`      Completeness: ${evaluation.completeness}/100`);
 
       return {
         relevance: this._clamp(evaluation.relevance || 0),
@@ -45,7 +56,8 @@ Be fair but honest in your evaluations.`;
         codingResults: isCodingQuestion ? evaluation.codingResults : null,
       };
     } catch (error) {
-      console.error('Answer evaluation failed:', error.message);
+      console.error(`   ❌ AI evaluation failed: ${error.message}`);
+      console.log(`   🔄 Using fallback evaluation...`);
       return this._getDefaultEvaluation(answer);
     }
   }

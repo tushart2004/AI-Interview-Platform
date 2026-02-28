@@ -15,7 +15,7 @@ const colorMap = {
   time: 'from-orange-500 to-orange-600',
 };
 
-const StatsCards = ({ stats }) => {
+const StatsCards = ({ stats = {} }) => {
   const cards = [
     { key: 'sessions', label: 'Total Sessions', value: stats?.totalSessions || 0 },
     { key: 'score', label: 'Avg Score', value: `${stats?.avgScore || 0}%` },

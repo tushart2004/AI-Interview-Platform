@@ -45,6 +45,12 @@ class Orchestrator {
       rounds = null,
     } = config;
 
+    console.log(`\n🎯 Interview Session Initialization`);
+    console.log(`   Job Role: ${jobRole}`);
+    console.log(`   Simulation Mode: ${simulationMode}`);
+    console.log(`   Difficulty: ${difficulty}`);
+    console.log(`   Questions: ${numQuestions}`);
+
     // Create session
     const session = new Session({
       userId,
@@ -62,6 +68,7 @@ class Orchestrator {
 
     // Generate questions based on config
     const user = await User.findById(userId);
+    console.log(`\n📚 Generating questions...`);
     const questions = await this.questionGenerator.generateQuestionSet({
       jobRole,
       category: roundType,
@@ -73,6 +80,12 @@ class Orchestrator {
       skills: user?.skills,
       previousPerformance: user?.skillScores,
     });
+
+    console.log(`   ✅ Generated/Retrieved ${questions.length} questions`);
+    
+    if (questions.length === 0) {
+      throw new Error('Failed to generate any questions. Please check AI configuration.');
+    }
 
     session.questions = questions.map((q) => q._id);
 
@@ -89,11 +102,15 @@ class Orchestrator {
     }
 
     // Get greeting from conductor
+    console.log(`\n🎤 Getting AI greeting...`);
     const greeting = await this.conductor.greetCandidate(user?.name, jobRole, simulationMode);
+    console.log(`   ✅ Greeting generated`);
 
     session.status = 'started';
     session.startedAt = new Date();
     await session.save();
+
+    console.log(`\n✨ Interview session created: ${session._id}\n`);
 
     return {
       session,
@@ -122,22 +139,31 @@ class Orchestrator {
     const question = session.questions.find((q) => q._id.toString() === questionId);
     if (!question) throw new Error('Question not found in session');
 
+    console.log(`\n📊 Processing Answer - Question: "${question.title}"`);
+
     // Step 1: Speech Analysis
+    console.log(`   🔊 Analyzing speech patterns...`);
     const speechAnalysis = this.speechAnalyzer.analyze({
       transcript: answerTranscript || answerText,
       duration: audioDuration,
       rawMetrics: speechMetrics,
     });
+    console.log(`      ✅ Fluency: ${speechAnalysis.fluency}%`);
 
-    // Step 2: Answer Evaluation
+    // Step 2: Answer Evaluation (AI)
+    console.log(`   🤖 Running AI Answer Evaluator...`);
     const evaluation = await this.answerEvaluator.evaluate({
       question,
       answer: answerText || answerTranscript,
       codeAnswer,
     });
+    console.log(`      ✅ Score: ${evaluation.overallScore}/100`);
+    console.log(`      📝 Feedback: ${evaluation.feedback.substring(0, 100)}...`);
 
     // Step 3: Emotion Analysis
+    console.log(`   😊 Analyzing emotional response...`);
     const emotionAnalysis = this.emotionAnalyzer.analyzeSnapshots(emotionSnapshots);
+    console.log(`      ✅ Confidence: ${emotionAnalysis.confidence}%`);
 
     // Step 4: Create Response record
     const response = new Response({

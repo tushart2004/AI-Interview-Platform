@@ -4,6 +4,7 @@
  * Categories: Technical, Behavioral, Situational, Coding Logic, Resume-Based
  */
 const { getAICompletion } = require('../../config/ai');
+const parseAIResponse = require('../../utils/parseAIResponse');
 const Question = require('../../models/Question');
 
 class QuestionGenerationAgent {
@@ -69,7 +70,7 @@ Always provide expected key points, sample answers, and follow-up questions.`;
 
     try {
       const response = await getAICompletion(prompt, this.systemPrompt);
-      const parsed = JSON.parse(response);
+      const parsed = parseAIResponse(response);
       const qData = Array.isArray(parsed) ? parsed[0] : parsed;
 
       const question = new Question({
@@ -127,7 +128,7 @@ Respond in JSON array format:
 
     try {
       const response = await getAICompletion(prompt, this.systemPrompt);
-      const parsed = JSON.parse(response);
+      const parsed = parseAIResponse(response);
       const questions = [];
 
       for (const qData of parsed) {
@@ -158,9 +159,12 @@ Respond in JSON array format:
 
   async _generateQuestions({ jobRole, category, difficulty, count, companyStyle, resumeText, skills }) {
     if (resumeText && category === 'Resume-Based') {
+      console.log(`🤖 AI: Generating ${count} resume-based questions for ${jobRole}`);
       return this.generateResumeQuestions(resumeText, jobRole, count);
     }
 
+    console.log(`📝 Question Generation: ${category} (${difficulty}) for ${jobRole}`);
+    
     // Try to get from DB first
     const existing = await Question.find({
       jobRole,
@@ -169,45 +173,104 @@ Respond in JSON array format:
       isActive: true,
     }).limit(count);
 
-    if (existing.length >= count) {
+    console.log(`   📦 Found ${existing.length} existing questions in database`);
+
+    // Always try to generate fresh questions via AI
+    const aiQuestions = [];
+    let aiSuccess = false;
+    
+    try {
+      console.log(`   🤖 Attempting to generate ${count} fresh questions via AI...`);
+      const prompt = this._buildPrompt({ jobRole, category, difficulty, companyStyle, skills, count });
+      const response = await getAICompletion(prompt, this.systemPrompt);
+      
+      const parsed = parseAIResponse(response);
+      const questions = Array.isArray(parsed) ? parsed : [parsed];
+
+      console.log(`   ✅ AI generated ${questions.length} questions successfully`);
+
+      // Save generated questions to database
+      for (const qData of questions) {
+        try {
+          const q = new Question({
+            title: qData.title,
+            description: qData.description,
+            category,
+            jobRole,
+            difficulty,
+            expectedKeyPoints: qData.expectedKeyPoints || [],
+            sampleAnswer: qData.sampleAnswer || '',
+            hints: qData.hints || [],
+            followUpQuestions: qData.followUpQuestions || [],
+            tags: qData.tags || [],
+            companySpecific: companyStyle,
+            generatedBy: 'ai',
+            difficultyScore: this._difficultyToScore(difficulty),
+          });
+          await q.save();
+          aiQuestions.push(q);
+        } catch (saveError) {
+          console.warn(`   ⚠️ Failed to save AI question: ${saveError.message}`);
+        }
+      }
+      
+      aiSuccess = true;
+      console.log(`   💾 Saved ${aiQuestions.length} questions to database`);
+    } catch (error) {
+      console.error(`   ❌ AI question generation failed: ${error.message}`);
+      console.log(`   🔄 Falling back to database questions...`);
+    }
+
+    // Return AI questions if successful, otherwise return combination of existing + AI
+    if (aiSuccess && aiQuestions.length > 0) {
+      console.log(`   ✨ Using ${aiQuestions.length} fresh AI-generated questions`);
+      return aiQuestions.slice(0, count);
+    }
+
+    // Fallback: return existing questions
+    if (existing.length > 0) {
+      console.log(`   ♻️ Using ${existing.length} questions from database`);
       return this._shuffle(existing).slice(0, count);
     }
 
-    // Generate remaining via AI
-    const remaining = count - existing.length;
-    const prompt = this._buildPrompt({ jobRole, category, difficulty, companyStyle, skills, count: remaining });
+    // Last resort: generate via AI if we have nothing in DB
+    if (!aiSuccess) {
+      console.log(`   🆘 No questions in database, attempting AI generation as last resort...`);
+      try {
+        const prompt = this._buildPrompt({ jobRole, category, difficulty, companyStyle, skills, count });
+        const response = await getAICompletion(prompt, this.systemPrompt);
+        const parsed = parseAIResponse(response);
+        const questions = Array.isArray(parsed) ? parsed : [parsed];
 
-    try {
-      const response = await getAICompletion(prompt, this.systemPrompt);
-      const parsed = JSON.parse(response);
-      const questions = Array.isArray(parsed) ? parsed : [parsed];
-
-      const savedQuestions = [];
-      for (const qData of questions) {
-        const q = new Question({
-          title: qData.title,
-          description: qData.description,
-          category,
-          jobRole,
-          difficulty,
-          expectedKeyPoints: qData.expectedKeyPoints || [],
-          sampleAnswer: qData.sampleAnswer || '',
-          hints: qData.hints || [],
-          followUpQuestions: qData.followUpQuestions || [],
-          tags: qData.tags || [],
-          companySpecific: companyStyle,
-          generatedBy: 'ai',
-          difficultyScore: this._difficultyToScore(difficulty),
-        });
-        await q.save();
-        savedQuestions.push(q);
+        const savedQuestions = [];
+        for (const qData of questions) {
+          const q = new Question({
+            title: qData.title,
+            description: qData.description,
+            category,
+            jobRole,
+            difficulty,
+            expectedKeyPoints: qData.expectedKeyPoints || [],
+            sampleAnswer: qData.sampleAnswer || '',
+            hints: qData.hints || [],
+            followUpQuestions: qData.followUpQuestions || [],
+            tags: qData.tags || [],
+            companySpecific: companyStyle,
+            generatedBy: 'ai',
+            difficultyScore: this._difficultyToScore(difficulty),
+          });
+          await q.save();
+          savedQuestions.push(q);
+        }
+        console.log(`   ✅ Last resort AI generation succeeded with ${savedQuestions.length} questions`);
+        return savedQuestions;
+      } catch (lastResortError) {
+        console.error(`   ❌ Last resort AI generation also failed: ${lastResortError.message}`);
+        return [];
       }
-
-      return [...existing, ...savedQuestions];
-    } catch (error) {
-      console.error('AI question generation failed:', error.message);
-      return existing;
     }
+
+    return [];
   }
 
   _buildPrompt({ jobRole, category, difficulty, companyStyle, resumeText, skills, count }) {

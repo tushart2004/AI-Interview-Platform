@@ -2,11 +2,13 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { logout } from '../../redux/authSlice';
-import { FiUser, FiLogOut, FiMenu, FiX } from 'react-icons/fi';
+import { toggleTheme } from '../../redux/themeSlice';
+import { FiUser, FiLogOut, FiMenu, FiX, FiSun, FiMoon } from 'react-icons/fi';
 import { useState } from 'react';
 
 const Navbar = () => {
   const { isAuthenticated, user } = useSelector((state) => state.auth);
+  const { mode } = useSelector((state) => state.theme);
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -14,6 +16,10 @@ const Navbar = () => {
   const handleLogout = () => {
     dispatch(logout());
     navigate('/login');
+  };
+
+  const handleThemeToggle = () => {
+    dispatch(toggleTheme());
   };
 
   const navLinks = isAuthenticated
@@ -34,7 +40,7 @@ const Navbar = () => {
   }
 
   return (
-    <nav className="bg-gray-900 text-white shadow-lg sticky top-0 z-50">
+    <nav className="bg-gray-900 dark:bg-gray-950 text-white shadow-lg sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
@@ -58,6 +64,15 @@ const Navbar = () => {
                 {link.label}
               </Link>
             ))}
+
+            {/* Theme Toggle Button */}
+            {/*<button
+              onClick={handleThemeToggle}
+              className="text-gray-300 hover:text-white transition-colors p-2 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-700"
+              aria-label="Toggle theme"
+            >
+              {mode === 'light' ? <FiMoon className="w-5 h-5" /> : <FiSun className="w-5 h-5" />}
+            </button>*/}
 
             {isAuthenticated ? (
               <div className="flex items-center space-x-4">
@@ -114,18 +129,37 @@ const Navbar = () => {
               <Link
                 key={link.to}
                 to={link.to}
-                className="block px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-800 rounded"
+                className="block px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-800 dark:hover:bg-gray-700 rounded"
                 onClick={() => setMobileOpen(false)}
               >
                 {link.label}
               </Link>
             ))}
+            
+            {/* Theme Toggle in Mobile Menu */}
+            <button
+              onClick={handleThemeToggle}
+              className="flex items-center space-x-2 w-full px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-800 dark:hover:bg-gray-700 rounded"
+            >
+              {mode === 'light' ? (
+                <>
+                  <FiMoon className="w-4 h-4" />
+                  <span>Dark Mode</span>
+                </>
+              ) : (
+                <>
+                  <FiSun className="w-4 h-4" />
+                  <span>Light Mode</span>
+                </>
+              )}
+            </button>
+
             {isAuthenticated ? (
               <>
-                <Link to="/profile" className="block px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-800 rounded" onClick={() => setMobileOpen(false)}>
+                <Link to="/profile" className="block px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-800 dark:hover:bg-gray-700 rounded" onClick={() => setMobileOpen(false)}>
                   Profile
                 </Link>
-                <button onClick={handleLogout} className="block w-full text-left px-3 py-2 text-red-400 hover:bg-gray-800 rounded">
+                <button onClick={handleLogout} className="block w-full text-left px-3 py-2 text-red-400 hover:bg-gray-800 dark:hover:bg-gray-700 rounded">
                   Logout
                 </button>
               </>

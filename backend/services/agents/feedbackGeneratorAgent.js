@@ -4,6 +4,7 @@
  * practice area recommendations, better answer examples, improvement plan.
  */
 const { getAICompletion } = require('../../config/ai');
+const parseAIResponse = require('../../utils/parseAIResponse');
 
 class FeedbackGeneratorAgent {
   constructor() {
@@ -67,8 +68,8 @@ Generate a detailed feedback report in JSON:
 }`;
 
     try {
-      const response = await getAICompletion(prompt, this.systemPrompt);
-      const feedback = JSON.parse(response);
+      const response = await getAICompletion(prompt, this.systemPrompt, { maxTokens: 1500 });
+      const feedback = parseAIResponse(response);
 
       // Map betterAnswers to actual question IDs
       if (feedback.betterAnswers && responses.length > 0) {
@@ -104,7 +105,7 @@ Respond in JSON: { "feedback": "...", "tip": "..." }`;
 
     try {
       const response = await getAICompletion(prompt, this.systemPrompt);
-      return JSON.parse(response);
+      return parseAIResponse(response);
     } catch (error) {
       return {
         feedback: score >= 70 ? 'Good answer with solid points.' : 'Consider being more specific and structured.',

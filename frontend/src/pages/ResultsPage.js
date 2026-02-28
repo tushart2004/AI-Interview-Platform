@@ -9,7 +9,6 @@ import Loading from '../components/common/Loading';
 import api from '../services/api';
 import {
   FiArrowLeft,
-  FiDownload,
   FiBarChart2,
   FiRepeat,
 } from 'react-icons/fi';
@@ -118,7 +117,7 @@ const ResultsPage = () => {
                     {Object.entries(session.emotionSummary).map(([key, val]) => (
                       <div key={key} className="flex justify-between text-sm">
                         <span className="text-gray-400 capitalize">{key.replace(/([A-Z])/g, ' $1')}</span>
-                        <span className="text-white font-medium">{typeof val === 'number' ? `${val}%` : val}</span>
+                        <span className="text-white font-medium">{typeof val === 'number' ? `${val}%` : typeof val === 'string' ? val : JSON.stringify(val)}</span>
                       </div>
                     ))}
                   </div>
@@ -131,7 +130,7 @@ const ResultsPage = () => {
                     {Object.entries(session.speechSummary).map(([key, val]) => (
                       <div key={key} className="flex justify-between text-sm">
                         <span className="text-gray-400 capitalize">{key.replace(/([A-Z])/g, ' $1')}</span>
-                        <span className="text-white font-medium">{typeof val === 'number' ? Math.round(val) : val}</span>
+                        <span className="text-white font-medium">{typeof val === 'number' ? Math.round(val) : typeof val === 'string' ? val : JSON.stringify(val)}</span>
                       </div>
                     ))}
                   </div>
@@ -161,7 +160,7 @@ const ResultsPage = () => {
                     <p className="text-sm text-gray-300">{resp.answerText || 'No answer'}</p>
                   </div>
                   {resp.feedback && (
-                    <p className="text-sm text-gray-500 italic">{resp.feedback}</p>
+                    <p className="text-sm text-gray-500 italic">{typeof resp.feedback === 'string' ? resp.feedback : resp.feedback?.text || JSON.stringify(resp.feedback)}</p>
                   )}
                   {resp.betterAnswer && (
                     <BetterAnswerSuggestion

@@ -66,7 +66,7 @@ const InterviewSetupPage = () => {
       const result = await dispatch(startInterview(config)).unwrap();
       navigate(`/interview/${result.session._id}`);
     } catch (err) {
-      toast.error(err || 'Failed to start interview');
+      toast.error(typeof err === 'string' ? err : err?.message || 'Failed to start interview');
     }
   };
 

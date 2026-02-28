@@ -49,7 +49,7 @@ const FeedbackCard = ({ feedback }) => {
             {feedback.strengths.map((s, i) => (
               <li key={i} className="flex items-start gap-2 text-sm text-gray-300">
                 <FiCheckCircle className="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5" />
-                {s}
+                {typeof s === 'string' ? s : s?.text || s?.area || JSON.stringify(s)}
               </li>
             ))}
           </ul>
@@ -64,7 +64,7 @@ const FeedbackCard = ({ feedback }) => {
             {feedback.improvements.map((item, i) => (
               <li key={i} className="flex items-start gap-2 text-sm text-gray-300">
                 <FiArrowUp className="w-4 h-4 text-yellow-400 flex-shrink-0 mt-0.5" />
-                {typeof item === 'string' ? item : item.tip || item.area}
+                {typeof item === 'string' ? item : item?.tip || item?.area || JSON.stringify(item)}
               </li>
             ))}
           </ul>
@@ -79,7 +79,7 @@ const FeedbackCard = ({ feedback }) => {
             {feedback.weaknesses.map((w, i) => (
               <li key={i} className="flex items-start gap-2 text-sm text-gray-300">
                 <FiXCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
-                {w}
+                {typeof w === 'string' ? w : w?.text || w?.area || JSON.stringify(w)}
               </li>
             ))}
           </ul>

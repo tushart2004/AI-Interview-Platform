@@ -17,7 +17,7 @@ const RegisterPage = () => {
 
   useEffect(() => {
     if (error) {
-      toast.error(error);
+      toast.error(typeof error === 'string' ? error : error?.message || 'An error occurred');
       dispatch(clearError());
     }
   }, [error, dispatch]);

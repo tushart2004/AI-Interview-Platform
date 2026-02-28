@@ -6,10 +6,11 @@ import webcamService from '../services/webcamService';
 /**
  * Hook to manage webcam stream and periodic emotion snapshots.
  */
-const useWebcam = ({ autoStart = false, captureInterval = 3000 } = {}) => {
+const useWebcam = ({ autoStart = false, captureInterval = 2000 } = {}) => {
   const dispatch = useDispatch();
   const videoRef = useRef(null);
   const [isActive, setIsActive] = useState(false);
+  const [modelsReady, setModelsReady] = useState(false);
 
   const startWebcam = useCallback(async () => {
     try {
@@ -17,9 +18,18 @@ const useWebcam = ({ autoStart = false, captureInterval = 3000 } = {}) => {
       dispatch(setStream(stream));
       setIsActive(true);
 
-      // Start periodic emotion simulation
-      webcamService.startCapturing(() => {
-        const emotionData = webcamService.constructor.simulateEmotion();
+      // Load face-api models, then start real detection
+      webcamService.loadModels()
+        .then(() => {
+          setModelsReady(true);
+          console.log('✅ Face detection ready — using real emotion analysis');
+        })
+        .catch(() => {
+          console.warn('⚠️ Face models failed to load — using simulated emotions');
+        });
+
+      // Start periodic real emotion detection
+      webcamService.startCapturing((emotionData) => {
         dispatch(setCurrentEmotion(emotionData));
       }, captureInterval);
 
@@ -50,7 +60,7 @@ const useWebcam = ({ autoStart = false, captureInterval = 3000 } = {}) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { videoRef, isActive, startWebcam, stopWebcam, captureFrame };
+  return { videoRef, isActive, modelsReady, startWebcam, stopWebcam, captureFrame };
 };
 
 export default useWebcam;

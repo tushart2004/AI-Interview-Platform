@@ -69,6 +69,7 @@ const InterviewPage = () => {
           submitAnswer({
             sessionId,
             answerData: {
+              questionId: currentQuestion?._id,
               answerText: answer,
               answerTranscript: speechTranscript || answer,
               emotionSnapshot: { emotion: currentEmotion, confidence: confidenceLevel },
@@ -83,10 +84,10 @@ const InterviewPage = () => {
           navigate(`/results/${sessionId}`);
         }
       } catch (err) {
-        toast.error(err || 'Failed to submit answer');
+        toast.error(typeof err === 'string' ? err : err?.message || 'Failed to submit answer');
       }
     },
-    [sessionId, dispatch, navigate, speechTranscript, currentEmotion, confidenceLevel]
+    [sessionId, dispatch, navigate, speechTranscript, currentEmotion, confidenceLevel, currentQuestion]
   );
 
   const handlePause = () => dispatch(pauseInterview(sessionId));
@@ -195,7 +196,7 @@ const InterviewPage = () => {
                   ))}
                 </div>
                 {evaluation.feedback && (
-                  <p className="text-sm text-gray-400 mt-2">{evaluation.feedback}</p>
+                  <p className="text-sm text-gray-400 mt-2">{typeof evaluation.feedback === 'string' ? evaluation.feedback : evaluation.feedback?.text || JSON.stringify(evaluation.feedback)}</p>
                 )}
               </div>
             )}
