@@ -5,7 +5,8 @@ const { GoogleGenerativeAI } = require('@google/generative-ai');
 const axios = require('axios');
 
 // Get the AI provider from environment (default: gemini)
-const AI_PROVIDER = process.env.AI_PROVIDER || 'gemini';
+let AI_PROVIDER = process.env.AI_PROVIDER || 'gemini';
+let AI_MODEL = process.env.AI_MODEL || 'gemini-2.0-flash';
 const AI_TIMEOUT = parseInt(process.env.AI_TIMEOUT) || 30000; // 30 second default timeout
 const API_RATE_DELAY = parseInt(process.env.API_RATE_DELAY) || 5000; // 5 second delay between API calls
 const MAX_RETRIES = parseInt(process.env.AI_MAX_RETRIES) || 3;
@@ -38,14 +39,21 @@ const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
  * Central function used by all AI agents - with retry logic
  */
 async function getAICompletion(prompt, systemPrompt = '', options = {}) {
-  const {
-    model = process.env.AI_MODEL || 'gemini-2.0-flash',
+  let {
+    model = AI_MODEL,
     temperature = 0.7,
     maxTokens = 2000,
   } = options;
 
-  const fullPrompt = systemPrompt 
-    ? `${systemPrompt}\n\nUser: ${prompt}` 
+  // Ensure model matches provider
+  if (AI_PROVIDER.toLowerCase() === 'groq' && model.includes('gemini')) {
+    model = 'llama-3.3-70b-versatile';
+  } else if (AI_PROVIDER.toLowerCase() === 'gemini' && model.includes('llama')) {
+    model = 'gemini-2.0-flash';
+  }
+
+  const fullPrompt = systemPrompt
+    ? `${systemPrompt}\n\nUser: ${prompt}`
     : prompt;
 
   // Serialize requests through queue to prevent parallel API calls
@@ -55,7 +63,7 @@ async function getAICompletion(prompt, systemPrompt = '', options = {}) {
       await rateLimitDelay();
 
       let lastError = null;
-      
+
       // Retry loop with exponential backoff
       for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
         try {
@@ -83,18 +91,26 @@ async function getAICompletion(prompt, systemPrompt = '', options = {}) {
           return;
         } catch (error) {
           lastError = error;
-          const isRateLimit = error.message?.includes('429') || 
-                            error.message?.includes('quota') || 
-                            error.message?.includes('rate') ||
-                            error.message?.includes('Too Many Requests');
-          
+
+          const errorMsg = error.message?.toLowerCase() || '';
+          const isQuotaError = errorMsg.includes('quota exceeded') ||
+            (errorMsg.includes('429') && errorMsg.includes('quota'));
+
+          const isRateLimit = !isQuotaError && (
+            errorMsg.includes('429') ||
+            errorMsg.includes('rate') ||
+            errorMsg.includes('too many requests'));
+
           if (isRateLimit && attempt < MAX_RETRIES) {
             const backoffTime = Math.min(API_RATE_DELAY * Math.pow(2, attempt), 60000); // Max 60s
-            console.log(`⚠️ Rate limited (attempt ${attempt}/${MAX_RETRIES}). Waiting ${backoffTime/1000}s...`);
+            console.log(`⚠️ Rate limited (attempt ${attempt}/${MAX_RETRIES}). Waiting ${backoffTime / 1000}s...`);
             await sleep(backoffTime);
             continue;
+          } else if (isQuotaError) {
+            console.log(`⚠️ Quota exceeded for ${AI_PROVIDER}, not retrying, falling back immediately.`);
+            break; // Skip retries and go to fallback immediately
           }
-          
+
           // Non-rate-limit error or max retries reached, try fallback
           console.error(`AI API Error (${AI_PROVIDER}):`, error.message);
           break;
@@ -103,8 +119,8 @@ async function getAICompletion(prompt, systemPrompt = '', options = {}) {
 
       // Try fallback provider
       const fallbackProvider = AI_PROVIDER.toLowerCase() === 'gemini' ? 'groq' : 'gemini';
-      const hasFallbackKey = fallbackProvider === 'groq' 
-        ? process.env.GROQ_API_KEY 
+      const hasFallbackKey = fallbackProvider === 'groq'
+        ? process.env.GROQ_API_KEY
         : process.env.GEMINI_API_KEY;
 
       if (hasFallbackKey) {
@@ -114,9 +130,13 @@ async function getAICompletion(prompt, systemPrompt = '', options = {}) {
           let result;
           if (fallbackProvider === 'groq') {
             result = await getGroqCompletion(fullPrompt, systemPrompt, 'llama-3.3-70b-versatile', temperature, maxTokens);
+            AI_MODEL = 'llama-3.3-70b-versatile';
           } else {
             result = await getGeminiCompletion(fullPrompt, 'gemini-2.0-flash', temperature, maxTokens);
+            AI_MODEL = 'gemini-2.0-flash';
           }
+          console.log(`✅ Switching default AI provider to ${fallbackProvider} after successful fallback`);
+          AI_PROVIDER = fallbackProvider; // Update the provider for future requests
           resolve(result);
           return;
         } catch (fallbackError) {
@@ -137,7 +157,7 @@ async function getGeminiCompletion(prompt, model, temperature, maxTokens) {
   if (!apiKey) throw new Error('GEMINI_API_KEY not configured');
 
   const genAI = new GoogleGenerativeAI(apiKey);
-  const geminiModel = genAI.getGenerativeModel({ 
+  const geminiModel = genAI.getGenerativeModel({
     model: model || 'gemini-2.0-flash',
     generationConfig: {
       temperature,
@@ -212,8 +232,8 @@ async function getHuggingFaceCompletion(prompt, model, temperature, maxTokens) {
     }
   );
 
-  return Array.isArray(response.data) 
-    ? response.data[0].generated_text 
+  return Array.isArray(response.data)
+    ? response.data[0].generated_text
     : response.data.generated_text;
 }
 
@@ -311,18 +331,18 @@ async function checkAIHealth() {
   try {
     const provider = AI_PROVIDER.toLowerCase();
     console.log(`Checking AI health for provider: ${provider}`);
-    
+
     // Quick test with minimal prompt
     await getAICompletion('Say "OK"', '', { maxTokens: 10 });
-    
-    return { 
-      status: 'ok', 
+
+    return {
+      status: 'ok',
       message: `AI service (${provider}) is available`,
-      provider 
+      provider
     };
   } catch (error) {
-    return { 
-      status: 'error', 
+    return {
+      status: 'error',
       message: error.message,
       provider: AI_PROVIDER.toLowerCase()
     };
