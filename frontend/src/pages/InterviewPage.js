@@ -72,7 +72,7 @@ const InterviewPage = () => {
               questionId: currentQuestion?._id,
               answerText: answer,
               answerTranscript: speechTranscript || answer,
-              emotionSnapshot: { emotion: currentEmotion, confidence: confidenceLevel },
+              emotionSnapshots: [{ emotion: currentEmotion, confidence: confidenceLevel, engagement: engagementLevel }],
             },
           })
         ).unwrap();
@@ -184,15 +184,17 @@ const InterviewPage = () => {
             {/* Evaluation Overlay */}
             {showEvaluation && evaluation && (
               <div className="bg-gray-800 rounded-xl p-4 border border-blue-500/30 animate-fadeIn">
-                <h4 className="text-sm font-medium text-blue-400 mb-2">Quick Evaluation</h4>
+                <h4 className="text-sm font-medium text-blue-400 mb-2">Quick Evaluation — Score: {evaluation.overallScore}/100</h4>
                 <div className="flex flex-wrap gap-3">
-                  {evaluation.dimensions && Object.entries(evaluation.dimensions).map(([key, val]) => (
-                    <div key={key} className="text-center">
-                      <p className="text-xs text-gray-500 capitalize">{key}</p>
-                      <p className={`text-sm font-bold ${val >= 7 ? 'text-green-400' : val >= 4 ? 'text-yellow-400' : 'text-red-400'}`}>
-                        {val}/10
-                      </p>
-                    </div>
+                  {['relevance', 'clarity', 'completeness', 'technicalAccuracy', 'structuredThinking', 'depth'].map((key) => (
+                    evaluation[key] != null && (
+                      <div key={key} className="text-center">
+                        <p className="text-xs text-gray-500 capitalize">{key.replace(/([A-Z])/g, ' $1')}</p>
+                        <p className={`text-sm font-bold ${evaluation[key] >= 70 ? 'text-green-400' : evaluation[key] >= 40 ? 'text-yellow-400' : 'text-red-400'}`}>
+                          {evaluation[key]}/100
+                        </p>
+                      </div>
+                    )
                   ))}
                 </div>
                 {evaluation.feedback && (

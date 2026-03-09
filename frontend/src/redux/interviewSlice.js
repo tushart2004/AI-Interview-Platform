@@ -143,7 +143,7 @@ const interviewSlice = createSlice({
         state.evaluation = action.payload.evaluation;
         state.currentQuestion = action.payload.nextQuestion || null;
         state.currentRound = action.payload.currentRound || state.currentRound + 1;
-        state.aiResponse = action.payload.aiMessage;
+        state.aiResponse = action.payload.conductorMessage || action.payload.aiMessage;
         if (action.payload.isComplete) {
           state.isInterviewActive = false;
         }

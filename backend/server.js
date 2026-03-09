@@ -92,6 +92,10 @@ app.use((req, res) => {
 // Global error handler
 app.use(errorHandler);
 
+// Start background question pre-fetcher
+const { startBackgroundPreFetcher } = require('./services/questionPreFetcher');
+startBackgroundPreFetcher(60);
+
 // Start server
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

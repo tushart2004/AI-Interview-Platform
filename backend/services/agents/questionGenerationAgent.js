@@ -165,32 +165,47 @@ Respond in JSON array format:
 
     console.log(`📝 Question Generation: ${category} (${difficulty}) for ${jobRole}`);
     
-    // Try to get from DB first
+    // DB-FIRST APPROACH: Fetch from pre-populated database
+    // The background pre-fetcher keeps the DB stocked with AI-generated questions
     const existing = await Question.find({
       jobRole,
       category,
       difficulty,
       isActive: true,
-    }).limit(count);
+    });
 
-    console.log(`   📦 Found ${existing.length} existing questions in database`);
+    console.log(`   📦 Found ${existing.length} questions in database`);
 
-    // Always try to generate fresh questions via AI
-    const aiQuestions = [];
-    let aiSuccess = false;
-    
+    if (existing.length >= count) {
+      console.log(`   ✅ Serving ${count} questions from database (pool of ${existing.length})`);
+      return this._shuffle(existing).slice(0, count);
+    }
+
+    // If DB has some but not enough, try a broader search (any difficulty for this role+category)
+    if (existing.length > 0 && existing.length < count) {
+      console.log(`   🔍 Not enough exact matches, broadening difficulty search...`);
+      const broader = await Question.find({
+        jobRole,
+        category,
+        isActive: true,
+      });
+      if (broader.length >= count) {
+        console.log(`   ✅ Serving ${count} questions from broader pool (${broader.length})`);
+        return this._shuffle(broader).slice(0, count);
+      }
+    }
+
+    // DB is empty for this combo — generate via AI as fallback and save to DB
+    console.log(`   🆘 Database has ${existing.length} questions, need ${count}. Generating via AI...`);
     try {
-      console.log(`   🤖 Attempting to generate ${count} fresh questions via AI...`);
       const prompt = this._buildPrompt({ jobRole, category, difficulty, companyStyle, skills, count });
       const response = await getAICompletion(prompt, this.systemPrompt);
-      
       const parsed = parseAIResponse(response);
       const questions = Array.isArray(parsed) ? parsed : [parsed];
 
-      console.log(`   ✅ AI generated ${questions.length} questions successfully`);
-
-      // Save generated questions to database
+      const savedQuestions = [];
       for (const qData of questions) {
+        if (!qData.title || !qData.description) continue;
         try {
           const q = new Question({
             title: qData.title,
@@ -208,69 +223,26 @@ Respond in JSON array format:
             difficultyScore: this._difficultyToScore(difficulty),
           });
           await q.save();
-          aiQuestions.push(q);
+          savedQuestions.push(q);
         } catch (saveError) {
-          console.warn(`   ⚠️ Failed to save AI question: ${saveError.message}`);
+          console.warn(`   ⚠️ Failed to save question: ${saveError.message}`);
         }
       }
       
-      aiSuccess = true;
-      console.log(`   💾 Saved ${aiQuestions.length} questions to database`);
+      console.log(`   ✅ AI generated and saved ${savedQuestions.length} questions`);
+      
+      // Combine with any existing ones
+      const all = [...savedQuestions, ...existing];
+      return this._shuffle(all).slice(0, count);
     } catch (error) {
-      console.error(`   ❌ AI question generation failed: ${error.message}`);
-      console.log(`   🔄 Falling back to database questions...`);
-    }
-
-    // Return AI questions if successful, otherwise return combination of existing + AI
-    if (aiSuccess && aiQuestions.length > 0) {
-      console.log(`   ✨ Using ${aiQuestions.length} fresh AI-generated questions`);
-      return aiQuestions.slice(0, count);
-    }
-
-    // Fallback: return existing questions
-    if (existing.length > 0) {
-      console.log(`   ♻️ Using ${existing.length} questions from database`);
-      return this._shuffle(existing).slice(0, count);
-    }
-
-    // Last resort: generate via AI if we have nothing in DB
-    if (!aiSuccess) {
-      console.log(`   🆘 No questions in database, attempting AI generation as last resort...`);
-      try {
-        const prompt = this._buildPrompt({ jobRole, category, difficulty, companyStyle, skills, count });
-        const response = await getAICompletion(prompt, this.systemPrompt);
-        const parsed = parseAIResponse(response);
-        const questions = Array.isArray(parsed) ? parsed : [parsed];
-
-        const savedQuestions = [];
-        for (const qData of questions) {
-          const q = new Question({
-            title: qData.title,
-            description: qData.description,
-            category,
-            jobRole,
-            difficulty,
-            expectedKeyPoints: qData.expectedKeyPoints || [],
-            sampleAnswer: qData.sampleAnswer || '',
-            hints: qData.hints || [],
-            followUpQuestions: qData.followUpQuestions || [],
-            tags: qData.tags || [],
-            companySpecific: companyStyle,
-            generatedBy: 'ai',
-            difficultyScore: this._difficultyToScore(difficulty),
-          });
-          await q.save();
-          savedQuestions.push(q);
-        }
-        console.log(`   ✅ Last resort AI generation succeeded with ${savedQuestions.length} questions`);
-        return savedQuestions;
-      } catch (lastResortError) {
-        console.error(`   ❌ Last resort AI generation also failed: ${lastResortError.message}`);
-        return [];
+      console.error(`   ❌ AI generation failed: ${error.message}`);
+      // Return whatever we have from DB, even if less than count
+      if (existing.length > 0) {
+        console.log(`   ♻️ Returning ${existing.length} existing questions`);
+        return this._shuffle(existing);
       }
+      return [];
     }
-
-    return [];
   }
 
   _buildPrompt({ jobRole, category, difficulty, companyStyle, resumeText, skills, count }) {

@@ -12,26 +12,36 @@ const verdictColors = {
 const FeedbackCard = ({ feedback }) => {
   if (!feedback) return null;
 
-  const verdictClass = verdictColors[feedback.overallVerdict] || 'text-gray-400 border-gray-400';
+  const verdict = feedback.overallVerdict || feedback.verdict;
+  const score = feedback.overallScore || feedback.overallRating || 0;
+  const scores = feedback.dimensionScores || feedback.scores;
+  const verdictClass = verdictColors[verdict] || 'text-gray-400 border-gray-400';
 
   return (
     <div className="bg-gray-800 rounded-xl p-6 space-y-6">
       {/* Verdict */}
       <div className="text-center">
         <div className={`inline-block border-2 rounded-full px-6 py-3 ${verdictClass}`}>
-          <p className="text-xl font-bold">{feedback.overallVerdict || 'Pending'}</p>
+          <p className="text-xl font-bold">{verdict || 'Pending'}</p>
         </div>
         <p className="text-gray-400 text-sm mt-2">
-          Overall Score: <span className="text-white font-bold">{feedback.overallScore || 0}%</span>
+          Overall Score: <span className="text-white font-bold">{score}%</span>
         </p>
       </div>
 
+      {/* Summary */}
+      {feedback.summary && (
+        <div className="bg-gray-900/50 rounded-lg p-4">
+          <p className="text-sm text-gray-300 leading-relaxed">{typeof feedback.summary === 'string' ? feedback.summary : ''}</p>
+        </div>
+      )}
+
       {/* Dimension scores */}
-      {feedback.dimensionScores && (
+      {scores && typeof scores === 'object' && (
         <div>
           <h4 className="text-sm font-medium text-gray-300 mb-3">Score Breakdown</h4>
           <div className="grid grid-cols-2 gap-3">
-            {Object.entries(feedback.dimensionScores).map(([key, value]) => (
+            {Object.entries(scores).filter(([, v]) => typeof v === 'number').map(([key, value]) => (
               <div key={key} className="bg-gray-900 rounded-lg p-3">
                 <p className="text-xs text-gray-500 capitalize">{key.replace(/([A-Z])/g, ' $1')}</p>
                 <p className="text-lg font-bold text-white">{value}%</p>

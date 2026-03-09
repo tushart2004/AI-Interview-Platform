@@ -68,7 +68,7 @@ Generate a detailed feedback report in JSON:
 }`;
 
     try {
-      const response = await getAICompletion(prompt, this.systemPrompt, { maxTokens: 1500 });
+      const response = await getAICompletion(prompt, this.systemPrompt, { maxTokens: 3000 });
       const feedback = parseAIResponse(response);
 
       // Map betterAnswers to actual question IDs

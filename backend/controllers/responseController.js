@@ -52,6 +52,25 @@ exports.getResponse = async (req, res, next) => {
 };
 
 /**
+ * Get all responses for a session
+ */
+exports.getSessionResponses = async (req, res, next) => {
+  try {
+    const { sessionId } = req.params;
+    const responses = await Response.find({ sessionId })
+      .populate('questionId', 'title description category difficulty expectedKeyPoints sampleAnswer')
+      .sort({ createdAt: 1 });
+
+    res.status(200).json({
+      status: 'success',
+      data: { responses },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * Get response analytics for a session
  */
 exports.getSessionResponseAnalytics = async (req, res, next) => {

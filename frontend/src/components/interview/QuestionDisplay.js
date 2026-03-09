@@ -46,13 +46,21 @@ const QuestionDisplay = ({ question, roundNumber, totalRounds, aiMessage }) => {
       {/* AI Interviewer Message */}
       {aiMessage && (
         <div className="bg-gray-900/50 rounded-lg p-4 mb-4 border-l-4 border-purple-500">
-          <p className="text-sm text-gray-300 italic">{typeof aiMessage === 'string' ? aiMessage : aiMessage?.text || aiMessage?.message || JSON.stringify(aiMessage)}</p>
+          <p className="text-sm text-gray-300 italic">
+            {typeof aiMessage === 'string'
+              ? aiMessage
+              : aiMessage?.greeting
+                ? `${aiMessage.greeting}${aiMessage.rules ? ' ' + aiMessage.rules : ''}`
+                : aiMessage?.closing
+                  ? `${aiMessage.closing}${aiMessage.encouragement ? ' ' + aiMessage.encouragement : ''}`
+                  : aiMessage?.message || aiMessage?.text || ''}
+          </p>
         </div>
       )}
 
       {/* Question text */}
       <div className="bg-gray-900 rounded-lg p-4">
-        <p className="text-white text-lg leading-relaxed">{question.questionText || question.text}</p>
+        <p className="text-white text-lg leading-relaxed">{question.description || question.title || question.questionText || question.text}</p>
       </div>
 
       {/* Coding metadata */}

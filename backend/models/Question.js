@@ -23,6 +23,7 @@ const questionSchema = new mongoose.Schema(
         'SDE', 'Frontend Developer', 'Backend Developer', 'Full Stack Developer',
         'Data Analyst', 'Data Scientist', 'DevOps Engineer', 'HR',
         'Product Manager', 'QA Engineer', 'System Design', 'Other',
+        'Mobile Developer', 'UI/UX Designer', 'System Architect', 'Cloud Engineer',
       ],
       default: 'SDE',
     },

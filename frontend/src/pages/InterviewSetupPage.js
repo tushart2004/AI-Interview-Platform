@@ -23,12 +23,12 @@ const JOB_ROLES = [
 const SIMULATION_MODES = [
   { value: 'Normal', icon: FiPlay, desc: 'Standard interview pace with balanced questions' },
   { value: 'Stress', icon: FiZap, desc: 'High-pressure interview with challenging follow-ups' },
-  { value: 'Rapid Fire', icon: FiClock, desc: 'Quick questions with time constraints' },
+  { value: 'Rapid-Fire', icon: FiClock, desc: 'Quick questions with time constraints' },
   { value: 'Panel', icon: FiUsers, desc: 'Simulates a panel of interviewers' },
-  { value: 'Company Specific', icon: FiTarget, desc: 'Tailored to specific company patterns' },
+  { value: 'Company-Specific', icon: FiTarget, desc: 'Tailored to specific company patterns' },
 ];
 
-const DIFFICULTY_LEVELS = ['Easy', 'Medium', 'Hard', 'Mixed'];
+const DIFFICULTY_LEVELS = ['Easy', 'Medium', 'Hard', 'Adaptive'];
 
 const InterviewSetupPage = () => {
   const dispatch = useDispatch();
@@ -38,7 +38,7 @@ const InterviewSetupPage = () => {
 
   const [config, setConfig] = useState({
     jobRole: user?.targetRole || 'Full Stack Developer',
-    difficulty: 'Mixed',
+    difficulty: 'Adaptive',
     simulationMode: 'Normal',
     totalRounds: 10,
     categories: [],
@@ -63,7 +63,18 @@ const InterviewSetupPage = () => {
 
   const handleStart = async () => {
     try {
-      const result = await dispatch(startInterview(config)).unwrap();
+      const payload = {
+        jobRole: config.jobRole,
+        difficulty: config.difficulty,
+        simulationMode: config.simulationMode,
+        numQuestions: config.totalRounds,
+        companyStyle: config.companyName || null,
+        useResume: config.useResume,
+      };
+      if (config.categories.length > 0) {
+        payload.roundType = config.categories.length === 1 ? config.categories[0] : 'Mixed';
+      }
+      const result = await dispatch(startInterview(payload)).unwrap();
       navigate(`/interview/${result.session._id}`);
     } catch (err) {
       toast.error(typeof err === 'string' ? err : err?.message || 'Failed to start interview');
@@ -128,7 +139,7 @@ const InterviewSetupPage = () => {
           </div>
 
           {/* Company name for Company Specific mode */}
-          {config.simulationMode === 'Company Specific' && (
+          {config.simulationMode === 'Company-Specific' && (
             <div>
               <label className="block text-sm text-gray-400 mb-2">Company Name</label>
               <input

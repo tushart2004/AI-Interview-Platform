@@ -35,21 +35,29 @@ class Orchestrator {
     const {
       jobRole,
       roundType = 'Mixed',
-      difficulty = 'Adaptive',
-      simulationMode = 'Normal',
+      difficulty: rawDifficulty = 'Adaptive',
+      simulationMode: rawSimMode = 'Normal',
       companyStyle = null,
-      numQuestions = 10,
+      companyName = null,
+      numQuestions,
+      totalRounds,
       timePerQuestion = 180,
       maxDuration = 1800,
       webcamEnabled = true,
       rounds = null,
     } = config;
 
+    // Normalize config values to match schema enums
+    const difficulty = rawDifficulty === 'Mixed' ? 'Adaptive' : rawDifficulty;
+    const simulationMode = rawSimMode.replace(/\s+/g, '-'); // 'Rapid Fire' → 'Rapid-Fire'
+    const questionCount = numQuestions || totalRounds || 10;
+    const company = companyStyle || companyName || null;
+
     console.log(`\n🎯 Interview Session Initialization`);
     console.log(`   Job Role: ${jobRole}`);
     console.log(`   Simulation Mode: ${simulationMode}`);
     console.log(`   Difficulty: ${difficulty}`);
-    console.log(`   Questions: ${numQuestions}`);
+    console.log(`   Questions: ${questionCount}`);
 
     // Create session
     const session = new Session({
@@ -59,7 +67,7 @@ class Orchestrator {
       roundType,
       difficulty,
       simulationMode,
-      companyStyle,
+      companyStyle: company,
       timePerQuestion,
       maxDuration,
       isRecorded: webcamEnabled,
@@ -73,9 +81,9 @@ class Orchestrator {
       jobRole,
       category: roundType,
       difficulty,
-      count: numQuestions,
+      count: questionCount,
       simulationMode,
-      companyStyle,
+      companyStyle: company,
       resumeText: user?.resumeText,
       skills: user?.skills,
       previousPerformance: user?.skillScores,
@@ -103,7 +111,21 @@ class Orchestrator {
 
     // Get greeting from conductor
     console.log(`\n🎤 Getting AI greeting...`);
-    const greeting = await this.conductor.greetCandidate(user?.name, jobRole, simulationMode);
+    let greeting;
+    try {
+      const greetingData = await this.conductor.greetCandidate(user?.name, jobRole, simulationMode);
+      // Extract greeting text - the conductor returns {greeting: "...", rules: "..."}
+      if (typeof greetingData === 'object' && greetingData.greeting) {
+        greeting = greetingData.greeting + (greetingData.rules ? ' ' + greetingData.rules : '');
+      } else if (typeof greetingData === 'string') {
+        greeting = greetingData;
+      } else {
+        greeting = `Welcome to your ${jobRole} interview! Let's begin.`;
+      }
+    } catch (greetErr) {
+      console.error('   ❌ Greeting generation failed:', greetErr.message);
+      greeting = `Welcome to your ${jobRole} interview! I'll be asking you a series of questions. Take your time and answer naturally. Let's begin!`;
+    }
     console.log(`   ✅ Greeting generated`);
 
     session.status = 'started';
@@ -278,14 +300,32 @@ class Orchestrator {
       (session.completedAt - session.startedAt) / 1000
     );
 
-    await session.save();
-
     // Generate comprehensive feedback report
-    const feedbackReport = await this.feedbackGenerator.generateReport({
-      session,
-      responses,
-      user: session.userId,
-    });
+    let feedbackReport;
+    try {
+      feedbackReport = await this.feedbackGenerator.generateReport({
+        session,
+        responses,
+        user: session.userId,
+      });
+    } catch (feedbackErr) {
+      console.error('❌ AI feedback generation failed:', feedbackErr.message);
+      feedbackReport = this.feedbackGenerator._getDefaultFeedback(
+        this.feedbackGenerator._buildPerformanceSummary(responses)
+      );
+    }
+
+    // Save AI feedback summary back to the session document
+    session.aiFeedback = {
+      summary: typeof feedbackReport.summary === 'string' ? feedbackReport.summary : null,
+      strengths: feedbackReport.strengths || [],
+      weaknesses: feedbackReport.weaknesses || [],
+      improvementTips: (feedbackReport.improvementTips || []).map(t => typeof t === 'string' ? t : t?.tip || ''),
+      recommendedPracticeAreas: feedbackReport.recommendedPracticeAreas || [],
+      overallVerdict: this._getVerdict(scores.overall),
+    };
+
+    await session.save();
 
     const report = new FeedbackReport({
       userId: session.userId._id || session.userId,
@@ -316,10 +356,22 @@ class Orchestrator {
     await this._updateUserStats(session.userId._id || session.userId, scores);
 
     // Conductor closing message
-    const closingMessage = await this.conductor.closeInterview(
-      scores.overall,
-      session.userId.name
-    );
+    let closingMessage;
+    try {
+      const closingData = await this.conductor.closeInterview(
+        scores.overall,
+        session.userId.name
+      );
+      if (typeof closingData === 'object' && closingData.closing) {
+        closingMessage = closingData.closing + (closingData.encouragement ? ' ' + closingData.encouragement : '');
+      } else if (typeof closingData === 'string') {
+        closingMessage = closingData;
+      } else {
+        closingMessage = 'Thank you for completing this interview. Review your feedback for improvement tips!';
+      }
+    } catch (closeErr) {
+      closingMessage = 'Thank you for completing this interview. Review your feedback below!';
+    }
 
     return {
       session,

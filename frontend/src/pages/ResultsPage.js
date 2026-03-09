@@ -26,11 +26,11 @@ const ResultsPage = () => {
       dispatch(getSession(sessionId));
       // Fetch responses for this session
       api.get(`/responses/session/${sessionId}`).then((res) => {
-        setResponses(res.data.responses || []);
+        setResponses(res.data?.data?.responses || res.data?.responses || []);
       }).catch(() => {});
       // Fetch feedback report
       api.get(`/feedback/session/${sessionId}`).then((res) => {
-        setFeedbackReport(res.data.report || res.data);
+        setFeedbackReport(res.data?.data?.report || res.data?.report || res.data);
       }).catch(() => {});
     }
   }, [sessionId, dispatch]);
@@ -96,14 +96,18 @@ const ResultsPage = () => {
         {/* Tab Content */}
         {activeTab === 'overview' && (
           <div className="space-y-6">
-            {/* Score summary from session */}
+            {/* Score summary — use feedbackReport if available, fallback to session */}
             <FeedbackCard
-              feedback={{
-                overallVerdict: session?.aiFeedback?.overallVerdict,
+              feedback={feedbackReport || {
                 overallScore: session?.overallScore,
-                dimensionScores: session?.scoreBreakdown,
+                verdict: session?.aiFeedback?.overallVerdict,
+                scores: {
+                  knowledge: session?.knowledgeScore,
+                  communication: session?.communicationScore,
+                  confidence: session?.confidenceScore,
+                  technical: session?.technicalScore,
+                },
                 strengths: session?.aiFeedback?.strengths,
-                improvements: session?.aiFeedback?.improvements,
                 weaknesses: session?.aiFeedback?.weaknesses,
               }}
             />
@@ -150,12 +154,12 @@ const ResultsPage = () => {
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-gray-500">Question {idx + 1}</span>
                     <span className={`text-sm font-bold ${
-                      (resp.score || 0) >= 7 ? 'text-green-400' : (resp.score || 0) >= 4 ? 'text-yellow-400' : 'text-red-400'
+                      (resp.score || 0) >= 70 ? 'text-green-400' : (resp.score || 0) >= 40 ? 'text-yellow-400' : 'text-red-400'
                     }`}>
-                      {resp.score || 0}/10
+                      {resp.score || 0}/100
                     </span>
                   </div>
-                  <p className="text-white text-sm">{resp.question?.questionText || resp.questionText || 'N/A'}</p>
+                  <p className="text-white text-sm">{resp.questionId?.description || resp.questionId?.title || resp.question?.questionText || resp.questionText || 'N/A'}</p>
                   <div className="bg-gray-900 rounded-lg p-3">
                     <p className="text-sm text-gray-300">{resp.answerText || 'No answer'}</p>
                   </div>

@@ -5,6 +5,26 @@ const QuestionGenerationAgent = require('../services/agents/questionGenerationAg
 const questionAgent = new QuestionGenerationAgent();
 
 /**
+ * Get question pool count (how many pre-fetched questions exist)
+ */
+exports.getQuestionPoolCount = async (req, res, next) => {
+  try {
+    const total = await Question.countDocuments({ isActive: true });
+    const byRole = await Question.aggregate([
+      { $match: { isActive: true } },
+      { $group: { _id: { jobRole: '$jobRole', category: '$category' }, count: { $sum: 1 } } },
+      { $sort: { '_id.jobRole': 1, '_id.category': 1 } },
+    ]);
+    res.status(200).json({
+      status: 'success',
+      data: { total, breakdown: byRole },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * Get questions with filters
  */
 exports.getQuestions = async (req, res, next) => {
